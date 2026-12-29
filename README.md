@@ -6,6 +6,7 @@
 [![Build](https://img.shields.io/github/actions/workflow/status/ISenseHostility/Heirlooms/build.yml?branch=main&style=for-the-badge&label=Build&labelColor=163428)](https://github.com/ISenseHostility/Heirlooms/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-d9a336?style=for-the-badge&labelColor=163428)](LICENSE)
 
+<a href="https://www.curseforge.com/minecraft/mc-mods/tool-heirlooms"><img src="branding/badges/curseforge.png" alt="Download on CurseForge" height="40"></a>
 <a href="https://fabricmc.net/use/"><img src="branding/badges/fabric.png" alt="Runs on Fabric" height="40"></a>
 <a href="https://files.minecraftforge.net/"><img src="branding/badges/forge.png" alt="Runs on Forge" height="40"></a>
 <a href="https://neoforged.net/"><img src="branding/badges/neoforge.png" alt="Runs on NeoForge" height="40"></a>
@@ -63,7 +64,7 @@ A family goes up to the **5th generation**, with four memories. After that, ever
 <img src="branding/headers/installation.png" alt="Installation" width="100%">
 
 1. Install [Fabric](https://fabricmc.net/use/), [Forge](https://files.minecraftforge.net/) or [NeoForge](https://neoforged.net/).
-2. Put the file for your Minecraft version and loader in your `mods` folder.
+2. Download the file for your Minecraft version and loader from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/tool-heirlooms), and put it in your `mods` folder.
 3. On Fabric, also add [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api).
 
 In multiplayer, both the server and the players need the mod.
