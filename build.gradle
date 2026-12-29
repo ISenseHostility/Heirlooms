@@ -1,0 +1,9 @@
+// Every plugin is loaded here, so the loader projects can apply theirs.
+plugins {
+    // https://fabricmc.net/develop/
+    id 'net.fabricmc.fabric-loom' version '1.20.2' apply false
+    // https://projects.neoforged.net/neoforged/moddevgradle
+    id 'net.neoforged.moddev' version '2.0.152' apply false
+    // https://files.minecraftforge.net
+    id 'net.minecraftforge.gradle' version '[7.0.42,8)' apply false
+}

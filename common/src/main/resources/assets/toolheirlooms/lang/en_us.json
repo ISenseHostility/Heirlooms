@@ -1,0 +1,19 @@
+{
+  "item.toolheirlooms.keepsake": "Keepsake",
+  "toolheirlooms.generation.2": "2nd Generation",
+  "toolheirlooms.generation.3": "3rd Generation",
+  "toolheirlooms.generation.4": "4th Generation",
+  "toolheirlooms.generation.5": "5th Generation",
+  "toolheirlooms.remembers": "Remembers %1$s × %2$s",
+  "toolheirlooms.mostly_used": "Mostly used on %1$s (%2$s)",
+  "toolheirlooms.pass_on": "Craft with a new %s",
+  "toolheirlooms.bonus.speed": "+%s%% Mining Speed",
+  "toolheirlooms.bonus.damage": "+%s Damage",
+  "toolheirlooms.bonus.crops": "+%s%% Extra Crop Chance",
+  "toolheirlooms.tool.pickaxe": "pickaxe",
+  "toolheirlooms.tool.axe": "axe",
+  "toolheirlooms.tool.shovel": "shovel",
+  "toolheirlooms.tool.hoe": "hoe",
+  "toolheirlooms.tool.sword": "sword",
+  "toolheirlooms.tool.spear": "spear"
+}
