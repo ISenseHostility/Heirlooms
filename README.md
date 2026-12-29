@@ -21,14 +21,14 @@
 </div>
 
 <a name="about"></a>
-<img src="branding/headers/about.png" alt="About" width="100%">
+<img src="branding/headers/about.gif" alt="About" width="100%">
 
 You've dug half a mountain with that pickaxe, and then it's just gone. With **Heirlooms**, a tool that breaks leaves a **Keepsake** behind. It remembers what you used the tool on the most, and when you craft it with a new tool, that one gets a little better at exactly that.
 
 One item, one recipe, no menus and nothing to set up.
 
 <a name="how-it-works"></a>
-<img src="branding/headers/how-it-works.png" alt="How it works" width="100%">
+<img src="branding/headers/how-it-works.gif" alt="How it works" width="100%">
 
 <img src="branding/how-it-works.gif" alt="Use a tool until it breaks, pick up the Keepsake, and craft it with a new tool" width="100%">
 
@@ -41,7 +41,7 @@ One item, one recipe, no menus and nothing to set up.
 </div>
 
 <a name="bonuses"></a>
-<img src="branding/headers/bonuses.png" alt="Bonuses" width="100%">
+<img src="branding/headers/bonuses.gif" alt="Bonuses" width="100%">
 
 | The old tool was mostly used to | The new tool gets |
 | --- | --- |
@@ -52,7 +52,7 @@ One item, one recipe, no menus and nothing to set up.
 The bonuses are small on purpose. An heirloom is a nice thing to have, not something you need.
 
 <a name="generations"></a>
-<img src="branding/headers/generations.png" alt="Generations" width="100%">
+<img src="branding/headers/generations.gif" alt="Generations" width="100%">
 
 <img src="branding/generations.gif" alt="A pickaxe that always mines the same block: the 2nd generation is 5% faster, the 3rd 10%, the 4th 15% and the 5th 20%" width="100%">
 
@@ -61,7 +61,7 @@ When an heirloom breaks, the next tool inherits all its memories and adds a new 
 A family goes up to the **5th generation**, with four memories. After that, every new memory replaces the oldest one.
 
 <a name="installation"></a>
-<img src="branding/headers/installation.png" alt="Installation" width="100%">
+<img src="branding/headers/installation.gif" alt="Installation" width="100%">
 
 1. Install [Fabric](https://fabricmc.net/use/), [Forge](https://files.minecraftforge.net/) or [NeoForge](https://neoforged.net/).
 2. Download the file for your Minecraft version and loader from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/tool-heirlooms), and put it in your `mods` folder.
@@ -70,7 +70,7 @@ A family goes up to the **5th generation**, with four memories. After that, ever
 In multiplayer, both the server and the players need the mod.
 
 <a name="supported-versions"></a>
-<img src="branding/headers/supported-versions.png" alt="Supported versions" width="100%">
+<img src="branding/headers/supported-versions.gif" alt="Supported versions" width="100%">
 
 Every version below is a long-term support (**LTS**) version: they all have the same features, and all get new ones and bug fixes.
 
@@ -86,7 +86,7 @@ Every version below is a long-term support (**LTS**) version: they all have the 
 On 1.20.1, Forge and NeoForge use the same file. Spears only work in 26.x, because older versions don't have them.
 
 <a name="faq"></a>
-<img src="branding/headers/faq.png" alt="FAQ" width="100%">
+<img src="branding/headers/faq.gif" alt="FAQ" width="100%">
 
 **What happens to the new tool's enchantments?**<br>
 It keeps them, just like its name and its damage. And an heirloom keeps its memories when you upgrade it to netherite.
@@ -107,7 +107,7 @@ Yes, if they're in Minecraft's own item tags, such as `minecraft:pickaxes`.
 Another mod already uses `heirlooms`. This way, you can have both.
 
 <a name="building"></a>
-<img src="branding/headers/building.png" alt="Building from source" width="100%">
+<img src="branding/headers/building.gif" alt="Building from source" width="100%">
 
 You need Java 25 to run Gradle, and Java 17 and 21 for the older versions of Minecraft. Gradle downloads those itself if they're missing. On Windows, use `gradlew.bat` instead of `./gradlew`.
 
@@ -131,7 +131,7 @@ The versions are the files in [`versions/`](versions). Without `-Pmc`, you get t
 **Branding:** the images are drawn in code too. See [`branding/`](branding).
 
 <a name="support"></a>
-<img src="branding/headers/support.png" alt="Support" width="100%">
+<img src="branding/headers/support.gif" alt="Support" width="100%">
 
 Found a bug, or have an idea? Open an [issue](https://github.com/ISenseHostility/Heirlooms/issues). For a bug, please include your Minecraft and loader versions, and your `latest.log`.
 

@@ -292,6 +292,16 @@
     }
     return { w: w + 2, h: h + 2, data };
   }
+
+  /** A band of light that crosses a sprite once while `t` goes from 0 to 1. Outlines stay dark. */
+  function glint(spr, t) {
+    const at = Math.round(t * 1.8 * (spr.w + spr.h)) - 3;
+    return { w: spr.w, h: spr.h, data: spr.data.map((row, y) => row.map((c, x) => {
+      const d = x + y - at;
+      return c && c !== C.ink && at > 0 && d >= 0 && d < 4 ? mix(c, C.white, d === 0 || d === 3 ? 0.3 : 0.6) : c;
+    })) };
+  }
+
   /** Mixes two hex colours: 0 is all `a`, 1 is all `b`. */
   function mix(a, b, t) {
     return '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t)
@@ -360,12 +370,13 @@
     '..##...',
   ], { fill: C.cream, light: C.creamLight, dark: C.creamDark, outline: C.ink });
 
-  S.gear = (d = 13) => {
+  /** A gear. `turned` is in teeth: 1 looks the same as 0. */
+  S.gear = (d = 13, turned = 0) => {
     const c = d / 2;
     const inside = (x, y) => {
       const dx = x + 0.5 - c, dy = y + 0.5 - c;
       const r = Math.hypot(dx, dy);
-      const a = Math.atan2(dy, dx) + Math.PI / 8;
+      const a = Math.atan2(dy, dx) + Math.PI / 8 - turned * Math.PI / 4;
       const tooth = ((a / (Math.PI / 4)) % 1 + 1) % 1 < 0.5;
       if (r < d * 0.16) return false;
       return r <= d * 0.36 || (r <= d * 0.5 && tooth);
@@ -373,7 +384,8 @@
     return bevel(d, d, inside, { fill: C.brass, light: C.brassLight, dark: C.brassDark, outline: C.ink });
   };
 
-  S.bubble = () => {
+  /** A speech bubble with up to three dots `typed` in it. */
+  S.bubble = (typed = 3) => {
     const inside = (x, y) => {
       const X = x + 0.5, Y = y + 0.5;
       const inRect = (X >= 1 && X <= 14 && Y >= 0 && Y <= 9) && !(
@@ -381,7 +393,7 @@
       const tail = Y > 9 && Y <= 12 && X >= 3 && X <= 3 + (12 - Y) * 1.4 + 0.5;
       return inRect || tail;
     };
-    const dots = [[4, 4], [5, 4], [7, 4], [8, 4], [10, 4], [11, 4], [4, 5], [5, 5], [7, 5], [8, 5], [10, 5], [11, 5]];
+    const dots = [[4, 4], [5, 4], [7, 4], [8, 4], [10, 4], [11, 4], [4, 5], [5, 5], [7, 5], [8, 5], [10, 5], [11, 5]].filter(([x]) => x < 4 + typed * 3);
     return bevel(15, 12, inside, {
       fill: C.cream, light: C.creamLight, dark: C.creamDark, outline: C.ink,
       paint: (x, y) => (dots.some(([a, b]) => a === x && b === y) ? C.w3 : null),
@@ -713,7 +725,7 @@
   }
 
   global.PX = {
-    C, S, TIERS, rng, canvas, px, rect, scaled, shade, mix, reader, dither, vGradient, glow, sprite, bevel, mask, draw, compose, outline,
+    C, S, TIERS, rng, canvas, px, rect, scaled, shade, mix, reader, dither, vGradient, glow, glint, sprite, bevel, mask, draw, compose, outline,
     shaded, spriteCanvas, tool, drawTool, along, wallpaper, panelling, floor, picture, portrait, candle, sparkle, block, frame, icon, ready, param,
   };
 })(window);

@@ -45,12 +45,16 @@ const jobs = [
   { page: 'icon.html', query: { scale: 16 }, out: 'icon.gif', frames: 24, delay: 100 },
   { page: 'icon.html', query: { scale: 8 }, out: '../common/src/main/resources/toolheirlooms.png' },
   { page: 'logo.html', out: 'logo.png' },
+  { page: 'logo.html', out: 'logo.gif', frames: 24, delay: 100 },
   { page: 'banner.html', out: 'banner.png' },
   { page: 'banner.html', out: 'banner.gif', frames: 40, delay: 100 },
   { page: 'how-it-works.html', out: 'how-it-works.gif', frames: 16, delay: 160 },
   { page: 'generations.html', out: 'generations.gif', frames: 20, delay: 140 },
   { page: 'footer.html', out: 'footer.gif', frames: 8, delay: 180 },
-  ...headers.map(([file, title, icon]) => ({ page: 'header.html', query: { title, icon }, out: `headers/${file}.png` })),
+  ...headers.flatMap(([file, title, icon]) => [
+    { page: 'header.html', query: { title, icon }, out: `headers/${file}.png` },
+    { page: 'header.html', query: { title, icon }, out: `headers/${file}.gif`, frames: 24, delay: 100 },
+  ]),
   ...badges.map(([file, kind, q]) => ({ page: 'badge.html', query: { kind, ...q }, out: `badges/${file}.png` })),
 ];
 
