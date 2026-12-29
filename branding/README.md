@@ -1,4 +1,4 @@
-<img src="logo.png" alt="Heirlooms" width="520">
+<img src="logo.gif" alt="Heirlooms" width="520">
 
 # Branding
 
@@ -11,15 +11,17 @@ The logo, banners, diagrams, section headers and badges for Heirlooms. They are 
 | --- | --- | --- |
 | [`icon.png`](icon.png) | 512 × 512 | Project avatar on CurseForge |
 | [`icon.gif`](icon.gif) | 512 × 512 | The same icon, animated |
-| [`logo.png`](logo.png) | 978 × 300 | Icon and wordmark, transparent background |
+| [`logo.gif`](logo.gif) | 978 × 300 | Icon and wordmark, transparent background |
 | [`banner.gif`](banner.gif) | 1600 × 512 | Animated banner at the top of the README and the CurseForge page |
 | [`banner.png`](banner.png) | 1600 × 512 | The same banner, standing still |
 | [`how-it-works.gif`](how-it-works.gif) | 1600 × 496 | The three steps |
 | [`generations.gif`](generations.gif) | 1600 × 432 | How the bonus grows |
 | [`footer.gif`](footer.gif) | 1600 × 208 | Closing banner |
-| [`headers/`](headers) | 1600 × 160 | Section headers |
+| [`headers/`](headers) | 1600 × 160 | Animated section headers |
 | [`badges/`](badges) | 80 high | Shown at 40 pixels high |
 | [`in-game/`](in-game) | | Pictures from the game |
+
+The logo and the section headers have a `.png` next to them with the same picture, standing still.
 
 The icon in the mod's jar, [`toolheirlooms.png`](../common/src/main/resources/toolheirlooms.png), comes from here too.
 
@@ -45,7 +47,7 @@ node render.js banner   # only files with "banner" in their name
 | [`src/banner.html`](src/banner.html) | The banner (200 × 64 pixel scene at 8×), `?frame=0` to `39` |
 | [`src/how-it-works.html`](src/how-it-works.html) | The three steps, `?frame=0` to `15` |
 | [`src/generations.html`](src/generations.html) | The family portraits, `?frame=0` to `19` |
-| [`src/header.html`](src/header.html) | Section headers, `?title=…&icon=…` |
+| [`src/header.html`](src/header.html) | Section headers, `?title=…&icon=…`, `?frame=0` to `23` |
 | [`src/badge.html`](src/badge.html) | The badges |
 | [`src/icon.html`](src/icon.html) | The icon, `?frame=0` to `23` |
 | [`src/logo.html`](src/logo.html), [`src/footer.html`](src/footer.html) | The rest |

@@ -21,8 +21,10 @@
   </div>
 </div>
 <script>
-  const { C, S, canvas, px, vGradient, glow, draw, compose, wallpaper, portrait, frame, scaled, ready, param } = PX;
-  const W = 200, H = 20, SCALE = 8;
+  const { C, S, canvas, px, vGradient, glow, glint, draw, mix, reader, sparkle, wallpaper, portrait, frame, scaled, ready, param } = PX;
+  const W = 200, H = 20, SCALE = 8, FRAMES = 24;
+  // Everything is where the still picture has it at t = 0.
+  const now = +param('frame', 0) % FRAMES, t = now / FRAMES, wave = (n) => Math.sin(t * n * 2 * Math.PI);
   const title = param('title', 'Section');
   document.querySelector('.back').textContent = title;
   document.querySelector('.front i').textContent = title;
@@ -41,27 +43,49 @@
   [['pickaxe', 'wood'], ['axe', 'stone'], ['sword', 'iron'], ['shovel', 'gold'], ['pickaxe', 'diamond']].slice(-param('family', 3)).forEach(([kind, tier], k, all) => {
     const x = W - 5 - (all.length - k) * 17;
     portrait(c, x, 3, 15, 13, { kind, tier, ribbon: true, size: kind === 'sword' ? 0.4 : 0.38 });
+    // Light slides over the portraits, one after the other.
+    const at = reader(c, W, H), band = (now - 1 - k * 6) * 4;
+    for (let j = 0; j < 13; j++) for (let i = 0; i < 15; i++) {
+      const d = i + j - band;
+      if (d >= 0 && d < 4 && at(x + i, 3 + j) !== C.ink) px(c, x + i, 3 + j, mix(at(x + i, 3 + j), C.white, d === 0 || d === 3 ? 0.25 : 0.55));
+    }
   });
 
+  // Icon slot on the left. Every icon has its own way to move.
+  glow(c, 12, 10, 12, [C.w4, C.w5, C.w6], inner);
+  const put = (spr, dx = 0, dy = 0, w = spr.w, h = spr.h) => draw(c, spr, 3 + Math.floor((18 - w) / 2) + dx, 1 + Math.floor((18 - h) / 2) + dy);
+  const bob = Math.round(0.9 * wave(1)), hop = Math.round(2 * wave(1) ** 2);
   const icons = {
-    keepsake: () => S.keepsake(),
-    star: () => S.star(),
-    gear: () => S.gear(15),
-    table: () => S.craftingTable(),
-    shield: () => S.shield(),
-    question: () => S.question(),
-    hammer: () => S.hammer(),
-    bubble: () => S.bubble(),
-    frame: () => { const f = canvas(18, 18), i = f.getContext('2d', { willReadFrequently: true }); portrait(i, 1, 1, 16, 15, { tier: 'iron', size: 0.42 }); return f; },
+    keepsake: () => {
+      put(S.keepsake(), 0, bob);
+      // How big each sparkle is in every second frame, with nothing for a dash.
+      [[6, 5, '--01210-----'], [18, 14, '-------01210'], [8, 15, '---010------']].forEach(([x, y, sizes]) => {
+        const size = sizes[Math.floor(now / 2)];
+        if (size !== '-') sparkle(c, x, y, +size, inner);
+      });
+    },
+    star: () => {
+      const x = 11, y = 9, far = Math.round(2.4 * Math.max(0, wave(1)));
+      put(S.star());
+      // It twinkles: first the long way, then across.
+      for (let k = 5; k < 5 + far; k++) [[0, -k], [0, k], [-k, 0], [k, 0]].forEach(([i, j]) => px(c, x + i, y + j, k === 4 + far ? C.brass : C.brassPale));
+      if (wave(1) < -0.4) [[-4, -4], [4, -4], [-4, 4], [4, 4]].forEach(([i, j]) => px(c, x + i, y + j, wave(1) < -0.8 ? C.brassPale : C.brass));
+    },
+    gear: () => put(S.gear(15, t)),
+    table: () => put(glint(S.craftingTable(), t)),
+    shield: () => put(glint(S.shield(), t)),
+    question: () => put(S.question(), 0, bob),
+    hammer: () => put(S.hammer(), 0, wave(2) > 0.6 ? 1 : 0),
+    bubble: () => put(S.bubble([3, 0, 1, 2][Math.floor(t * 4)])),
+    // A new generation every six frames.
+    frame: () => portrait(c, 4, 2, 16, 15, { tier: ['iron', 'gold', 'diamond', 'netherite'][Math.floor(t * 4)], size: 0.42 }),
     arrow: () => {
-      const a = S.arrow(), t = S.tray();
-      return compose(t.w, a.h + t.h - 2, [[t, 0, a.h - 2], [a, 1, 0]]);
+      const a = S.arrow(), tray = S.tray(), h = a.h + tray.h - 2;
+      put(tray, 0, a.h - 2, tray.w, h);
+      put(a, 1, -hop, tray.w, h);
     },
   };
-  const spr = icons[param('icon', 'star')]();
-  glow(c, 12, 10, 12, [C.w4, C.w5, C.w6], inner);
-  const w = spr.w || spr.width, h = spr.h || spr.height, x = 3 + Math.floor((18 - w) / 2), y = 1 + Math.floor((18 - h) / 2);
-  if (spr.data) draw(c, spr, x, y); else c.drawImage(spr, x, y);
+  icons[param('icon', 'star')]();
 
   frame(c, W, H, 3, C.ink, null);
   document.getElementById('art').prepend(scaled(art, SCALE));
