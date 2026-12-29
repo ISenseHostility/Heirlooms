@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Heirlooms: footer</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 208px; }
+  .center { position: absolute; left: 0; width: 1600px; top: 22px; text-align: center; }
+  .wordmark { font-size: 96px; --o: 6px; }
+  .sub {
+    position: absolute; left: 0; width: 1600px; top: 124px; text-align: center;
+    font: 500 28px/1 'Pixelify Sans', sans-serif; color: var(--cream-dim);
+    text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink);
+  }
+  .sub b { color: var(--brass-light); font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="center"><div class="wordmark">
+      <span class="back">Happy mining</span>
+      <span class="front"><i class="cream">Happy</i> <i class="brass">mining</i></span>
+    </div></div>
+    <div class="sub">Psst: be nice to your tools. They <b>remember</b>.</div>
+  </div>
+</div>
+<script>
+  const { C, S, canvas, vGradient, glow, draw, wallpaper, portrait, candle, floor, frame, scaled, ready, param } = PX;
+  const W = 200, H = 26, SCALE = 8, SHELF = 21;
+  const now = +param('frame', 0); // 0 to 7
+
+  const art = canvas(W, H);
+  const c = art.getContext('2d', { willReadFrequently: true });
+  vGradient(c, 0, 0, W, H, [C.w1, C.w2, C.w3, C.w3]);
+  const inside = frame(c, W, H, 3, C.ink, null);
+  const inner = (x, y) => inside(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1;
+  const wall = (x, y) => inner(x, y) && y < SHELF;
+  const f = [0, 1, 0, -1, 0, 0, 1, 0];
+  glow(c, 32, 9, 26 + f[now], [C.w3, C.w4, C.w5], wall);
+  glow(c, 168, 9, 26 + f[(now + 3) % 8], [C.w3, C.w4, C.w5], wall);
+  wallpaper(c, wall);
+  floor(c, W, SHELF, H - 1, inner, (x) => Math.max(0, 0.2 - Math.min(Math.abs(x - 32), Math.abs(x - 168)) / 200));
+  portrait(c, 7, 3, 16, 15, { kind: 'pickaxe', tier: 'iron', size: 0.42 });
+  candle(c, 31, SHELF, 7, now);
+  draw(c, S.keepsake(), 41, SHELF - 14);
+  draw(c, S.keepsake(), 143, SHELF - 14, { flip: true });
+  candle(c, 166, SHELF, 7, now + 2);
+  portrait(c, 177, 3, 16, 15, { kind: 'pickaxe', tier: 'diamond', size: 0.42, ribbon: true });
+  frame(c, W, H, 3, C.ink, null);
+  document.getElementById('art').prepend(scaled(art, SCALE));
+  ready();
+</script>
+</body>
+</html>

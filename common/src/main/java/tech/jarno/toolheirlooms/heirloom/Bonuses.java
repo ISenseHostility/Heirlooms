@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import tech.jarno.toolheirlooms.ModContent;
+import tech.jarno.toolheirlooms.compat.ItemData;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,19 +24,19 @@ public final class Bonuses {
 
     /** How much faster the tool mines the block, 1 if it doesn't. */
     public static float miningSpeed(ItemStack tool, BlockState state) {
-        Lineage lineage = tool.get(ModContent.LINEAGE);
-        return lineage == null ? 1 : 1 + MINING_SPEED * lineage.count(Memory.of(state.getBlock()));
+        Lineage lineage = ItemData.lineage(tool);
+        return lineage.isEmpty() ? 1 : 1 + MINING_SPEED * lineage.count(Memory.of(state.getBlock()));
     }
 
     public static float damage(ItemStack weapon, Entity victim) {
-        Lineage lineage = weapon.get(ModContent.LINEAGE);
-        return lineage == null ? 0 : DAMAGE * lineage.count(Memory.of(victim.getType()));
+        Lineage lineage = ItemData.lineage(weapon);
+        return lineage.isEmpty() ? 0 : DAMAGE * lineage.count(Memory.of(victim.getType()));
     }
 
     /** Sometimes adds one more of what the crop is grown for. */
     public static List<ItemStack> harvest(ItemStack tool, BlockState state, ServerLevel level, List<ItemStack> drops) {
-        Lineage lineage = tool.get(ModContent.LINEAGE);
-        if (lineage == null || drops.isEmpty() || !isRipeCrop(state)) {
+        Lineage lineage = ItemData.lineage(tool);
+        if (lineage.isEmpty() || drops.isEmpty() || !isRipeCrop(state)) {
             return drops;
         }
         int memories = lineage.count(Memory.of(state.getBlock()));
@@ -44,7 +44,7 @@ public final class Bonuses {
             return drops;
         }
         // Wheat instead of its seeds. Carrots are their own seeds, so there it's the only thing to pick.
-        ItemStack produce = drops.stream().filter(drop -> !drop.is(state.getBlock().asItem())).findFirst().orElse(drops.getFirst());
+        ItemStack produce = drops.stream().filter(drop -> !drop.is(state.getBlock().asItem())).findFirst().orElse(drops.get(0));
         List<ItemStack> result = new ArrayList<>(drops);
         result.add(produce.copyWithCount(1));
         return result;

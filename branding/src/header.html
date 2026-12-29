@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Heirlooms: section header</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 160px; }
+  .title { position: absolute; left: 200px; top: 26px; }
+  .wordmark { font-size: 100px; --o: 6px; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="title wordmark">
+      <span class="back"></span>
+      <span class="front"><i class="cream"></i></span>
+    </div>
+  </div>
+</div>
+<script>
+  const { C, S, canvas, px, vGradient, glow, draw, compose, wallpaper, portrait, frame, scaled, ready, param } = PX;
+  const W = 200, H = 20, SCALE = 8;
+  const title = param('title', 'Section');
+  document.querySelector('.back').textContent = title;
+  document.querySelector('.front i').textContent = title;
+
+  const art = canvas(W, H);
+  const c = art.getContext('2d', { willReadFrequently: true });
+  vGradient(c, 0, 0, W, H, [C.w4, C.w3, C.w2]);
+  const inside = frame(c, W, H, 3, C.ink, null);
+  const inner = (x, y) => inside(x, y) && y > 1 && y < H - 2 && x > 0 && x < W - 1;
+  glow(c, 176, 10, 40, [C.w4, C.w5], inner, 0.6);
+  wallpaper(c, inner);
+  // Bevel: light from above on the top edge, shadow at the bottom.
+  for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.w6); px(c, x, H - 2, C.w1); }
+
+  // A bit of the family on the right.
+  [['pickaxe', 'wood'], ['axe', 'stone'], ['sword', 'iron'], ['shovel', 'gold'], ['pickaxe', 'diamond']].slice(-param('family', 3)).forEach(([kind, tier], k, all) => {
+    const x = W - 5 - (all.length - k) * 17;
+    portrait(c, x, 3, 15, 13, { kind, tier, ribbon: true, size: kind === 'sword' ? 0.4 : 0.38 });
+  });
+
+  const icons = {
+    keepsake: () => S.keepsake(),
+    star: () => S.star(),
+    gear: () => S.gear(15),
+    table: () => S.craftingTable(),
+    shield: () => S.shield(),
+    question: () => S.question(),
+    hammer: () => S.hammer(),
+    bubble: () => S.bubble(),
+    frame: () => { const f = canvas(18, 18), i = f.getContext('2d', { willReadFrequently: true }); portrait(i, 1, 1, 16, 15, { tier: 'iron', size: 0.42 }); return f; },
+    arrow: () => {
+      const a = S.arrow(), t = S.tray();
+      return compose(t.w, a.h + t.h - 2, [[t, 0, a.h - 2], [a, 1, 0]]);
+    },
+  };
+  const spr = icons[param('icon', 'star')]();
+  glow(c, 12, 10, 12, [C.w4, C.w5, C.w6], inner);
+  const w = spr.w || spr.width, h = spr.h || spr.height, x = 3 + Math.floor((18 - w) / 2), y = 1 + Math.floor((18 - h) / 2);
+  if (spr.data) draw(c, spr, x, y); else c.drawImage(spr, x, y);
+
+  frame(c, W, H, 3, C.ink, null);
+  document.getElementById('art').prepend(scaled(art, SCALE));
+  ready();
+</script>
+</body>
+</html>

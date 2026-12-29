@@ -1,43 +1,33 @@
 package tech.jarno.toolheirlooms.heirloom;
 
 import com.mojang.serialization.Codec;
-import io.netty.buffer.ByteBuf;
-import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponentGetter;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.ByIdMap;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipProvider;
+import tech.jarno.toolheirlooms.compat.Compat;
+import tech.jarno.toolheirlooms.compat.ToolClasses;
 
 import java.util.Locale;
 import java.util.Optional;
-import java.util.function.Consumer;
 
 /** The tools that can become heirlooms. They're found by their item tag, so tools from other mods work too. */
-public enum ToolKind implements StringRepresentable, TooltipProvider {
-    PICKAXE(ItemTags.PICKAXES, true),
-    AXE(ItemTags.AXES, true),
-    SHOVEL(ItemTags.SHOVELS, true),
-    HOE(ItemTags.HOES, true),
-    SWORD(ItemTags.SWORDS, false),
-    SPEAR(ItemTags.SPEARS, false);
+public enum ToolKind implements StringRepresentable {
+    PICKAXE("minecraft:pickaxes", true),
+    AXE("minecraft:axes", true),
+    SHOVEL("minecraft:shovels", true),
+    HOE("minecraft:hoes", true),
+    SWORD("minecraft:swords", false),
+    /** Older versions of Minecraft have no spears. Then nothing is in this tag, unless another mod adds them. */
+    SPEAR("minecraft:spears", false);
 
     public static final Codec<ToolKind> CODEC = StringRepresentable.fromEnum(ToolKind::values);
-    public static final StreamCodec<ByteBuf, ToolKind> STREAM_CODEC = ByteBufCodecs.idMapper(
-            ByIdMap.continuous(ToolKind::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO), ToolKind::ordinal);
 
     private final TagKey<Item> tag;
     private final boolean mines;
 
-    ToolKind(TagKey<Item> tag, boolean mines) {
-        this.tag = tag;
+    ToolKind(String tag, boolean mines) {
+        this.tag = Compat.itemTag(tag);
         this.mines = mines;
     }
 
@@ -51,7 +41,7 @@ public enum ToolKind implements StringRepresentable, TooltipProvider {
     }
 
     public boolean includes(ItemStack stack) {
-        return stack.is(tag);
+        return stack.is(tag) || ToolClasses.matches(stack.getItem(), this);
     }
 
     /** Whether it remembers the blocks it breaks. Weapons only remember mobs, even if they cut through some leaves. */
@@ -62,11 +52,5 @@ public enum ToolKind implements StringRepresentable, TooltipProvider {
     @Override
     public String getSerializedName() {
         return name().toLowerCase(Locale.ROOT);
-    }
-
-    @Override
-    public void addToTooltip(Item.TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components) {
-        consumer.accept(Component.translatable("toolheirlooms.pass_on", Component.translatable("toolheirlooms.tool." + getSerializedName()))
-                .withStyle(ChatFormatting.BLUE));
     }
 }

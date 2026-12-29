@@ -1,0 +1,58 @@
+package tech.jarno.toolheirlooms.heirloom;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import tech.jarno.toolheirlooms.compat.ItemData;
+
+import java.util.Locale;
+import java.util.function.Consumer;
+
+/** The lines on tools, heirlooms and keepsakes, in the order they're in here. */
+public final class Tooltips {
+
+    private Tooltips() {
+    }
+
+    /** The generation of an heirloom, and what it or the keepsake remembers. */
+    public static void addLineage(ItemStack stack, Consumer<Component> lines) {
+        Lineage lineage = ItemData.lineage(stack);
+        if (lineage.isEmpty()) {
+            return;
+        }
+        if (ItemData.toolKind(stack) == null) {
+            lines.accept(Component.translatable("toolheirlooms.generation." + lineage.generation()).withStyle(ChatFormatting.GOLD));
+        }
+        for (Memory memory : lineage.memories()) {
+            lines.accept(Component.translatable("toolheirlooms.remembers", count(memory), memory.name()).withStyle(ChatFormatting.GRAY));
+            lines.accept(Component.literal(" ").append(bonus(memory)));
+        }
+    }
+
+    public static void addUsage(ItemStack stack, Consumer<Component> lines) {
+        ItemData.usage(stack).favorite().ifPresent(memory -> lines.accept(
+                Component.translatable("toolheirlooms.mostly_used", memory.name(), count(memory)).withStyle(ChatFormatting.DARK_GRAY)));
+    }
+
+    public static void addToolKind(ItemStack stack, Consumer<Component> lines) {
+        ToolKind kind = ItemData.toolKind(stack);
+        if (kind != null) {
+            lines.accept(Component.translatable("toolheirlooms.pass_on", Component.translatable("toolheirlooms.tool." + kind.getSerializedName()))
+                    .withStyle(ChatFormatting.BLUE));
+        }
+    }
+
+    private static String count(Memory memory) {
+        return String.format(Locale.ROOT, "%,d", memory.count());
+    }
+
+    /** Such as "+5% Mining Speed". */
+    private static Component bonus(Memory memory) {
+        if (memory.subject() == Memory.Subject.MOB) {
+            return Component.translatable("toolheirlooms.bonus.damage", Bonuses.DAMAGE).withStyle(ChatFormatting.DARK_GREEN);
+        }
+        boolean crop = memory.isCrop();
+        return Component.translatable(crop ? "toolheirlooms.bonus.crops" : "toolheirlooms.bonus.speed",
+                Math.round(100 * (crop ? Bonuses.CROP_CHANCE : Bonuses.MINING_SPEED))).withStyle(ChatFormatting.DARK_GREEN);
+    }
+}

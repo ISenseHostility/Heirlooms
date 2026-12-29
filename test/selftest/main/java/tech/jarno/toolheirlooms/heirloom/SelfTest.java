@@ -1,0 +1,362 @@
+package tech.jarno.toolheirlooms.heirloom;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import tech.jarno.toolheirlooms.ModContent;
+import tech.jarno.toolheirlooms.compat.Compat;
+import tech.jarno.toolheirlooms.compat.ItemData;
+import tech.jarno.toolheirlooms.compat.TestCompat;
+import tech.jarno.toolheirlooms.mixin.SelfTestAccess;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Wears out tools on a real server and checks what they leave behind. servertest.py adds this class to a copy of the mod,
+ * so it's never part of the released jars.
+ */
+public final class SelfTest {
+
+    /** How many checks there are, so that one that silently stops running counts as a failure. Raise it with every new check. */
+    private static final int CHECKS = 41;
+
+    private static final BlockPos POS = new BlockPos(0, 150, 0);
+    private static final EntityType<? extends LivingEntity> ZOMBIE = mob("zombie"), SKELETON = mob("skeleton"), COW = mob("cow");
+    private static final List<String> RESULTS = new ArrayList<>();
+    private static int ticks, passed, failed;
+
+    private static ServerLevel level;
+    private static ServerPlayer player;
+
+    public static void tick(MinecraftServer server) {
+        if (++ticks == 1) {
+            for (int x = -1; x <= 1; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    server.overworld().setChunkForced(x, z, true);
+                }
+            }
+        }
+        // Dropped items are only found once the chunks are ticking
+        if (ticks == 60) {
+            try {
+                level = server.overworld();
+                player = TestCompat.player(server, level);
+                player.setPos(POS.getX() + 0.5, POS.getY() + 2, POS.getZ() + 0.5);
+                player.setGameMode(GameType.SURVIVAL);
+                player.setOnGround(true);
+                testMining();
+                testCrafting();
+                testKilling();
+                testFarming();
+                testGenerations();
+                testSaving();
+                check("number of checks", passed + failed + 1 == CHECKS, passed + failed + 1 + " of " + CHECKS);
+            } catch (Throwable t) {
+                check("no exceptions", false, t);
+                t.printStackTrace(System.out);
+            }
+            report("DONE passed=" + passed + " failed=" + failed);
+            try {
+                Files.write(Path.of("selftest.log"), RESULTS);
+            } catch (IOException e) {
+                e.printStackTrace(System.out);
+            }
+            server.halt(false);
+        }
+    }
+
+    private static void check(String what, boolean ok, Object found) {
+        if (ok) passed++; else failed++;
+        report((ok ? "ok   " : "FAIL ") + what + "  (" + found + ")");
+    }
+
+    private static void report(String line) {
+        RESULTS.add(line);
+        System.out.println("[SELFTEST] " + line);
+    }
+
+    // -------------------------------------------------------------------------------------------------------------- Tests
+
+    private static void testMining() {
+        ItemStack pickaxe = hold(new ItemStack(Items.IRON_PICKAXE));
+        for (int i = 0; i < 3; i++) mine(Blocks.DEEPSLATE.defaultBlockState());
+        mine(Blocks.STONE.defaultBlockState());
+        check("counts mined blocks", used(pickaxe, Memory.of(Blocks.DEEPSLATE)) == 3 && used(pickaxe, Memory.of(Blocks.STONE)) == 1, usage(pickaxe));
+        mine(Blocks.DIRT.defaultBlockState());
+        check("doesn't count blocks for another tool", used(pickaxe, Memory.of(Blocks.DIRT)) == 0, usage(pickaxe));
+        check("no keepsake while it's whole", keepsakes().isEmpty(), player.getMainHandItem());
+
+        wearOut(pickaxe);
+        mine(Blocks.DEEPSLATE.defaultBlockState());
+        List<ItemStack> left = keepsakes();
+        check("the pickaxe broke", player.getMainHandItem().isEmpty(), player.getMainHandItem());
+        check("leaves one keepsake", left.size() == 1, left);
+        ItemStack keepsake = left.get(0);
+        check("the keepsake remembers the favorite, the last block included", ItemData.lineage(keepsake).equals(lineage(Memory.of(Blocks.DEEPSLATE), 4)),
+                ItemData.lineage(keepsake));
+        check("the keepsake knows the tool", ItemData.toolKind(keepsake) == ToolKind.PICKAXE, ItemData.toolKind(keepsake));
+
+        ItemStack plain = new ItemStack(Items.IRON_PICKAXE);
+        ItemStack heirloom = heirloom(Items.IRON_PICKAXE, Memory.of(Blocks.DEEPSLATE));
+        check("5% faster", near(speed(heirloom, Blocks.DEEPSLATE) / speed(plain, Blocks.DEEPSLATE), 1.05F), speed(heirloom, Blocks.DEEPSLATE));
+        check("not faster on other blocks", speed(heirloom, Blocks.STONE) == speed(plain, Blocks.STONE), speed(heirloom, Blocks.STONE));
+        enchant(plain);
+        enchant(heirloom);
+        check("5% faster with Efficiency too", near(speed(heirloom, Blocks.DEEPSLATE) / speed(plain, Blocks.DEEPSLATE), 1.05F), speed(heirloom, Blocks.DEEPSLATE));
+        ItemStack twice = heirloom(Items.IRON_PICKAXE, Memory.of(Blocks.DEEPSLATE), Memory.of(Blocks.DEEPSLATE), Memory.of(Blocks.STONE));
+        enchant(twice);
+        check("the same memory twice adds up", near(speed(twice, Blocks.DEEPSLATE) / speed(plain, Blocks.DEEPSLATE), 1.1F), speed(twice, Blocks.DEEPSLATE));
+
+        player.setGameMode(GameType.CREATIVE);
+        pickaxe = hold(new ItemStack(Items.IRON_PICKAXE));
+        mine(Blocks.STONE.defaultBlockState());
+        player.setGameMode(GameType.SURVIVAL);
+        check("doesn't count in creative", usage(pickaxe).memories().isEmpty(), usage(pickaxe));
+    }
+
+    private static void testCrafting() {
+        ItemStack keepsake = keepsake(ToolKind.PICKAXE, Memory.of(Blocks.DEEPSLATE));
+        ItemStack tool = new ItemStack(Items.DIAMOND_PICKAXE);
+        enchant(tool);
+        tool.setDamageValue(7);
+        ItemStack result = craft(keepsake, tool);
+        check("passes on to a new pickaxe", result.is(Items.DIAMOND_PICKAXE) && ItemData.lineage(keepsake).equals(ItemData.lineage(result))
+                && ItemData.lineage(result).generation() == 2, ItemData.lineage(result));
+        check("the pickaxe keeps its enchantments and damage", TestCompat.enchantments(result) == 1
+                && result.getDamageValue() == 7 && ItemData.toolKind(result) == null, result);
+        check("works the other way around", !craft(new ItemStack(Items.DIAMOND_PICKAXE), keepsake).isEmpty(), "");
+        check("not on another tool", craft(keepsake, new ItemStack(Items.DIAMOND_AXE)).isEmpty(), "");
+        check("not on an heirloom", craft(keepsake, result).isEmpty(), "");
+        check("not on two tools", craft(keepsake, tool, tool).isEmpty(), "");
+        check("not on two keepsakes", craft(keepsake, keepsake).isEmpty(), "");
+        check("not from an empty keepsake", craft(new ItemStack(ModContent.keepsake()), tool).isEmpty(), "");
+
+        ItemStack netherite = TestCompat.smithing(level, new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE), result, new ItemStack(Items.NETHERITE_INGOT));
+        check("survives the netherite upgrade", netherite.is(Items.NETHERITE_PICKAXE) && ItemData.lineage(result).equals(ItemData.lineage(netherite)), netherite);
+    }
+
+    private static void testKilling() {
+        ItemStack sword = hold(new ItemStack(Items.IRON_SWORD));
+        mine(Blocks.COBWEB.defaultBlockState());
+        attack(ZOMBIE, 1);
+        attack(ZOMBIE, 1);
+        attack(SKELETON, 1);
+        check("counts kills", used(sword, Memory.of(ZOMBIE)) == 2 && used(sword, Memory.of(SKELETON)) == 1
+                && usage(sword).memories().size() == 2, usage(sword));
+        attack(ZOMBIE, 20);
+        check("only counts kills, not hits", used(sword, Memory.of(ZOMBIE)) == 2, usage(sword));
+        LivingEntity pricked = spawn(ZOMBIE, 1);
+        TestCompat.hurt(level, pricked, level.damageSources().thorns(player), 5);
+        check("doesn't count what Thorns kills", pricked.isDeadOrDying() && used(sword, Memory.of(ZOMBIE)) == 2, usage(sword));
+        pricked.discard();
+        wearOut(sword);
+        attack(ZOMBIE, 1);
+        List<ItemStack> left = keepsakes();
+        check("a sword breaks on a kill and leaves a keepsake", player.getMainHandItem().isEmpty() && left.size() == 1
+                && ItemData.lineage(left.get(0)).equals(lineage(Memory.of(ZOMBIE), 3)), left);
+
+        ItemStack heirloom = heirloom(Items.IRON_SWORD, Memory.of(ZOMBIE));
+        check("+0.5 damage", near(damage(heirloom, ZOMBIE), 7.5F), damage(heirloom, ZOMBIE));
+        check("no extra damage to other mobs", near(damage(heirloom, SKELETON), 7), damage(heirloom, SKELETON));
+        hold(new ItemStack(Items.IRON_SWORD));
+        float before = attack(COW, 20);
+        hold(heirloom(Items.IRON_SWORD, Memory.of(COW), Memory.of(COW)));
+        float after = attack(COW, 20);
+        check("a real hit does more damage", near(after - before, 1), before + " -> " + after);
+    }
+
+    private static void testFarming() {
+        CropBlock wheat = (CropBlock) Blocks.WHEAT;
+        ItemStack hoe = hold(new ItemStack(Items.IRON_HOE));
+        mine(wheat.getStateForAge(3));
+        check("doesn't count unripe wheat", usage(hoe).memories().isEmpty(), usage(hoe));
+        mine(wheat.getStateForAge(7));
+        check("counts ripe wheat", used(hoe, Memory.of(Blocks.WHEAT)) == 1, usage(hoe));
+
+        ItemStack tilled = hold(new ItemStack(Items.IRON_HOE));
+        wearOut(tilled);
+        TestCompat.use(tilled, player);
+        check("nothing to remember, no keepsake", player.getMainHandItem().isEmpty() && keepsakes().isEmpty(), "");
+
+        ItemStack heirloom = heirloom(Items.IRON_HOE, Memory.of(Blocks.WHEAT), Memory.of(Blocks.WHEAT));
+        double extra = harvest(heirloom, wheat.getStateForAge(7), Items.WHEAT) - 1;
+        check("20% extra wheat with two memories", extra > 0.17 && extra < 0.23, extra);
+        check("no extra wheat without one", harvest(new ItemStack(Items.IRON_HOE), wheat.getStateForAge(7), Items.WHEAT) == 1, "");
+        check("nothing extra from unripe wheat", harvest(heirloom, wheat.getStateForAge(3), Items.WHEAT_SEEDS) == 1, "");
+    }
+
+    private static void testGenerations() {
+        ItemStack tool = new ItemStack(Items.IRON_SHOVEL);
+        StringBuilder generations = new StringBuilder();
+        Block[] blocks = {Blocks.DIRT, Blocks.SAND, Blocks.GRAVEL, Blocks.CLAY, Blocks.SAND, Blocks.SNOW_BLOCK};
+        for (Block block : blocks) {
+            hold(tool);
+            wearOut(tool);
+            mine(block.defaultBlockState());
+            tool = craft(keepsakes().get(0), new ItemStack(Items.IRON_SHOVEL));
+            generations.append(ItemData.lineage(tool).generation());
+        }
+        check("stops at five generations", generations.toString().equals("234555"), generations);
+        List<String> remembered = ItemData.lineage(tool).memories().stream().map(Memory::id).toList();
+        check("forgets the oldest", remembered.equals(List.of(key(Blocks.GRAVEL), key(Blocks.CLAY), key(Blocks.SAND), key(Blocks.SNOW_BLOCK))), remembered);
+        hold(tool);
+        wearOut(tool);
+        TestCompat.use(tool, player);
+        check("an unused heirloom gives its memories back", tool.isEmpty() && ItemData.lineage(keepsakes().get(0)).memories().size() == 4, "");
+    }
+
+    private static void testSaving() {
+        ItemStack tool = heirloom(Items.IRON_PICKAXE, Memory.of(Blocks.DEEPSLATE), new Memory(Memory.Subject.BLOCK, "gone:ore", 5));
+        ItemData.setUsage(tool, Usage.NONE.with(Memory.of(ZOMBIE)));
+        ItemStack loaded = TestCompat.saveAndLoad(level, tool);
+        check("saves and loads, blocks from removed mods too", ItemStack.matches(tool, loaded), loaded);
+        ItemStack keepsake = keepsake(ToolKind.SPEAR, Memory.of(ZOMBIE));
+        check("reaches the player", ItemStack.matches(tool, TestCompat.sendAndReceive(level, tool)) && ItemStack.matches(keepsake, TestCompat.sendAndReceive(level, keepsake)), "");
+
+        Usage usage = Usage.NONE;
+        Memory favorite = Memory.of(Blocks.STONE);
+        for (int i = 0; i < 100; i++) {
+            usage = usage.with(favorite).with(new Memory(Memory.Subject.BLOCK, "test:block" + i, 1));
+        }
+        check("the list stays short and keeps the favorite", usage.memories().size() == 16 && usage.favorite().orElseThrow().count() == 100, usage.memories().size());
+    }
+
+    // ------------------------------------------------------------------------------------------------------------ Helpers
+
+    /** By id, because the class with all the mobs isn't the same in every version. */
+    @SuppressWarnings("unchecked")
+    private static EntityType<? extends LivingEntity> mob(String id) {
+        return (EntityType<? extends LivingEntity>) Compat.mob("minecraft:" + id).orElseThrow();
+    }
+
+    private static ItemStack hold(ItemStack stack) {
+        // The game only applies a sword's damage in the player's next tick, and only if it isn't the same as the last one
+        for (ItemStack next : List.of(ItemStack.EMPTY, stack)) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, next);
+            ((SelfTestAccess) player).toolheirlooms$updateEquipment();
+        }
+        return stack;
+    }
+
+    private static void mine(BlockState state) {
+        level.setBlock(POS.below(), Blocks.FARMLAND.defaultBlockState(), 2);
+        level.setBlock(POS, state, 2 | 16);
+        player.gameMode.destroyBlock(POS);
+    }
+
+    /** One use before it breaks. */
+    private static void wearOut(ItemStack tool) {
+        tool.setDamageValue(tool.getMaxDamage() - 1);
+    }
+
+    private static LivingEntity spawn(EntityType<? extends LivingEntity> type, float health) {
+        LivingEntity mob = TestCompat.create(type, level);
+        mob.setPos(player.position().add(1, 0, 0));
+        mob.setHealth(health);
+        level.addFreshEntity(mob);
+        return mob;
+    }
+
+    /** Hits a new mob at full strength. Returns the damage. */
+    private static float attack(EntityType<? extends LivingEntity> type, float health) {
+        LivingEntity mob = spawn(type, health);
+        float before = mob.getHealth();
+        ((SelfTestAccess) player).toolheirlooms$setAttackStrengthTicker(1000);
+        player.attack(mob);
+        float damage = before - mob.getHealth();
+        mob.discard();
+        return damage;
+    }
+
+    /** What the weapon makes of 7 damage. */
+    private static float damage(ItemStack weapon, EntityType<? extends LivingEntity> type) {
+        return TestCompat.damage(level, player, weapon, TestCompat.create(type, level), 7);
+    }
+
+    private static float speed(ItemStack tool, Block block) {
+        hold(tool);
+        return block.defaultBlockState().getDestroyProgress(player, level, POS);
+    }
+
+    /** How much of the item one harvest gives on average. */
+    private static double harvest(ItemStack hoe, BlockState state, Item item) {
+        int count = 0, times = 5000;
+        for (int i = 0; i < times; i++) {
+            for (ItemStack drop : Block.getDrops(state, level, POS, null, player, hoe)) {
+                if (drop.is(item)) count += drop.getCount();
+            }
+        }
+        return (double) count / times;
+    }
+
+    private static ItemStack craft(ItemStack... ingredients) {
+        CraftingMenu table = new CraftingMenu(1, player.getInventory(), ContainerLevelAccess.create(level, POS));
+        for (int i = 0; i < ingredients.length; i++) table.getSlot(1 + 2 * i).set(ingredients[i].copy());
+        return table.getSlot(0).getItem().copy();
+    }
+
+    /** Takes the keepsakes off the ground. */
+    private static List<ItemStack> keepsakes() {
+        List<ItemEntity> found = level.getEntitiesOfClass(ItemEntity.class, new AABB(POS).inflate(8), e -> e.getItem().is(ModContent.keepsake()));
+        List<ItemStack> stacks = found.stream().map(ItemEntity::getItem).toList();
+        found.forEach(ItemEntity::discard);
+        return stacks;
+    }
+
+    private static ItemStack heirloom(Item item, Memory... memories) {
+        ItemStack stack = new ItemStack(item);
+        ItemData.setLineage(stack, new Lineage(List.of(memories)));
+        return stack;
+    }
+
+    private static ItemStack keepsake(ToolKind kind, Memory... memories) {
+        ItemStack stack = heirloom(ModContent.keepsake(), memories);
+        ItemData.setToolKind(stack, kind);
+        return stack;
+    }
+
+    private static Lineage lineage(Memory memory, int count) {
+        return Lineage.NONE.with(new Memory(memory.subject(), memory.id(), count));
+    }
+
+    private static void enchant(ItemStack stack) {
+        TestCompat.enchant(level, stack);
+    }
+
+    private static Usage usage(ItemStack stack) {
+        return ItemData.usage(stack);
+    }
+
+    private static int used(ItemStack stack, Memory subject) {
+        return usage(stack).memories().stream().filter(subject::isAbout).mapToInt(Memory::count).sum();
+    }
+
+    private static String key(Block block) {
+        return BuiltInRegistries.BLOCK.getKey(block).toString();
+    }
+
+    private static boolean near(float a, float b) {
+        return Math.abs(a - b) < 0.001F;
+    }
+}

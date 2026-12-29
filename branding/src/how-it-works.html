@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Heirlooms: how it works</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 496px; }
+  .step { position: absolute; top: 318px; width: 464px; text-align: center; }
+  .wordmark { font-size: 72px; --o: 5px; }
+  .note { font: 500 27px/1.25 'Pixelify Sans', sans-serif; color: var(--cream-dim); margin-top: 10px; text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink); }
+  .note b { color: var(--brass-light); font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="art"><div class="layer"></div></div>
+<script>
+  const { C, S, TIERS, canvas, px, rect, vGradient, glow, draw, drawTool, along, sparkle, block, wallpaper, panelling, frame, scaled, rng, ready, param } = PX;
+  const W = 200, H = 62, SCALE = 8;
+  const now = +param('frame', 9); // 0 to 15
+
+  const art = canvas(W, H);
+  const c = art.getContext('2d', { willReadFrequently: true });
+  vGradient(c, 0, 0, W, H, [C.w3, C.w2, C.w1]);
+  frame(c, W, H, 3, C.ink, null);
+  for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.w6); px(c, x, H - 2, C.w0); }
+
+  const STEPS = [
+    ['1. Use it', 'Your tool counts what<br>you use it on the <b>most</b>'],
+    ['2. It breaks', 'And leaves a <b>Keepsake</b><br>that remembers it'],
+    ['3. Pass it on', 'Craft it with a <b>new tool</b><br>of the same kind'],
+  ];
+  const wide = 58, gap = 8, left = 5, y0 = 5, h = 33;
+  STEPS.forEach(([name, note], i) => {
+    const x0 = left + i * (wide + gap);
+    document.querySelector('.layer').insertAdjacentHTML('beforeend',
+      `<div class="step" style="left:${x0 * SCALE}px"><div class="wordmark"><span class="back">${name}</span><span class="front"><i class="${i === 2 ? 'brass' : 'cream'}">${name}</i></span></div><div class="note">${note}</div></div>`);
+    const room = canvas(wide - 2, h - 2), r = room.getContext('2d', { willReadFrequently: true });
+    const RW = wide - 2, RH = h - 2, any = (x, y) => x >= 0 && y >= 0 && x < RW && y < RH;
+    const wall = (x, y) => any(x, y) && y < RH - 6;
+    vGradient(r, 0, 0, RW, RH, [C.w1, C.w2, C.w3]);
+    glow(r, RW / 2, 14, 24, i === 2 && now >= 9 ? [C.w3, C.w4, C.w5, C.w6] : [C.w3, C.w4, C.w5], wall);
+    wallpaper(r, wall);
+    panelling(r, RW, RH - 6, RH + 8, any);
+
+    if (i === 0) {
+      // Four hits in a loop.
+      const a = [-0.5, 0.25, 0.92, 0.5][now % 4], hit = now % 4;
+      block(r, 36 + (hit === 2 ? 1 : 0), RH - 19, 18, [0.1, 0.35, 0.6, 0.85][Math.floor(now / 4)]);
+      drawTool(r, 14, RH - 5, { tier: 'iron', angle: a });
+      if (hit >= 2) {
+        const rand = rng(now >> 2), age = hit - 1;
+        for (let k = 0; k < 6; k++) { const b = -Math.PI * (0.5 + rand() * 0.5), v = 2 + rand() * 3; px(r, Math.round(33 + Math.cos(b) * v * age), Math.round(RH - 8 + Math.sin(b) * v * age), [C.a4, C.a5, '#e2b23f'][k % 3]); }
+        if (hit === 2) sparkle(r, 34, RH - 9, 2, any, [C.white, C.brassPale, C.brassLight]);
+      }
+    } else if (i === 1) {
+      // The head falls apart, and the keepsake jumps out.
+      const age = now;
+      if (age < 2) drawTool(r, 17, RH - 4, { tier: 'iron', angle: 0.75 });
+      else {
+        const rand = rng(12), t = Math.min(1, (age - 2) / 5);
+        if (age < 9) for (let k = 0; k < 18; k++) {
+          const b = -Math.PI * (0.05 + rand() * 0.9), v = 1.8 + rand() * 2.6, g = age - 1.4, X = Math.round(32 + Math.cos(b) * v * g * 1.5), Y = Math.round(11 + Math.sin(b) * v * g * 1.2 + g * g * 0.5);
+          rect(r, X, Y, k % 3 ? 1 : 2, k % 3 ? 1 : 2, [TIERS.iron.fill, TIERS.iron.light, TIERS.iron.dark][k % 3]);
+        }
+        const y = Math.round(9 - Math.sin(t * Math.PI) * 6 + (t === 1 ? [0, 0, 1, 1][now % 4] : 0));
+        draw(r, S.keepsake(), 20, y);
+        if (age >= 6) [[14, 9], [42, 8], [40, 23], [16, 22]].forEach(([a, b], k) => { const s = (now + k * 2) % 5; if (s < 3) sparkle(r, a, b, [0, 2, 1][s], any); });
+      }
+    } else {
+      // The keepsake flies to the new tool.
+      const t = Math.max(0, Math.min(1, (now - 4) / 5)), done = now >= 9;
+      drawTool(r, done ? 26 : 36, RH - 4, { tier: 'diamond', angle: done ? 0.1 : 0.1, ribbon: done });
+      if (!done) draw(r, S.keepsake(), Math.round(4 + t * t * 24), Math.round(9 - Math.sin(t * Math.PI) * 4));
+      if (!done && now < 5) { rect(r, 21, 15, 5, 1, C.cream); rect(r, 23, 13, 1, 5, C.cream); }
+      if (done) {
+        const g = now - 9;
+        if (g < 3) for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, R = [7, 12, 16][g]; sparkle(r, Math.round(27 + Math.cos(a) * R), Math.round(15 + Math.sin(a) * R), g === 1 ? 1 : 0, any); }
+        else [[12, 8], [44, 10], [40, 22], [14, 20]].forEach(([a, b], k) => { const s = (now + k * 2) % 5; if (s < 3) sparkle(r, a, b, [0, 2, 1][s], any); });
+      }
+    }
+    rect(c, x0, y0, wide, h, C.ink);
+    c.drawImage(room, x0 + 1, y0 + 1);
+    if (i < 2) draw(c, S.next(), x0 + wide - 1, y0 + 12);
+  });
+
+  frame(c, W, H, 3, C.ink, null);
+  document.getElementById('art').prepend(scaled(art, SCALE));
+  ready();
+</script>
+</body>
+</html>

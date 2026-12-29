@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import tech.jarno.toolheirlooms.ModContent;
+import tech.jarno.toolheirlooms.compat.ItemData;
 
 @Mixin(MultiPlayerGameMode.class)
 abstract class MultiPlayerGameModeMixin {
@@ -31,8 +31,7 @@ abstract class MultiPlayerGameModeMixin {
      */
     @Inject(method = "sameDestroyTarget", at = @At("RETURN"), cancellable = true)
     private void toolheirlooms$ignoreUsage(BlockPos pos, CallbackInfoReturnable<Boolean> info) {
-        if (!info.getReturnValueZ() && pos.equals(destroyBlockPos) && ItemStack.matchesIgnoringComponents(
-                minecraft.player.getMainHandItem(), destroyingItem, type -> type == ModContent.USAGE)) {
+        if (!info.getReturnValueZ() && pos.equals(destroyBlockPos) && ItemData.sameExceptUsage(minecraft.player.getMainHandItem(), destroyingItem)) {
             info.setReturnValue(true);
         }
     }

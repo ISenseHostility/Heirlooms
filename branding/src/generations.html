@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Heirlooms: generations</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 432px; }
+  .step { position: absolute; top: 280px; width: 272px; text-align: center; }
+  .wordmark { font-size: 68px; --o: 5px; }
+  .note { font: 500 28px/1.2 'Pixelify Sans', sans-serif; color: var(--cream-dim); margin-top: 12px; text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink); }
+  .note em { color: var(--brass-light); font-style: normal; }
+  .note b { color: var(--brass-light); font: 700 27px/1 'Silkscreen', monospace; }
+</style>
+</head>
+<body>
+<div id="art"><div class="layer"></div></div>
+<script>
+  const { C, S, canvas, px, rect, vGradient, glow, draw, sparkle, portrait, wallpaper, panelling, frame, scaled, ready, param } = PX;
+  const W = 200, H = 54, SCALE = 8, RAIL = 34;
+  const now = +param('frame', 17); // 0 to 19: a glint goes past every portrait
+
+  const art = canvas(W, H);
+  const c = art.getContext('2d', { willReadFrequently: true });
+  vGradient(c, 0, 0, W, H, [C.w1, C.w2, C.w3, C.w3]);
+  const inside = frame(c, W, H, 3, C.ink, null);
+  const inner = (x, y) => inside(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1;
+  const wall = (x, y) => inner(x, y) && y < RAIL;
+  const turn = Math.floor(now / 4);
+  [0, 1, 2, 3, 4].forEach((k) => glow(c, 22 + k * 39, 17, k === turn ? 27 : 21, k === turn ? [C.w3, C.w4, C.w5, C.w6] : [C.w3, C.w4], wall));
+  wallpaper(c, wall);
+  panelling(c, W, RAIL, H - 1, inner);
+
+  const FAMILY = [['1st', 'No bonus yet', 'wood'], ['2nd', '<b>+5</b><em>%</em> faster', 'stone'], ['3rd', '<b>+10</b><em>%</em> faster', 'iron'], ['4th', '<b>+15</b><em>%</em> faster', 'diamond'], ['5th', '<b>+20</b><em>%</em> faster', 'netherite']];
+  FAMILY.forEach(([name, note, tier], k) => {
+    const x = 9 + k * 39;
+    // The ribbon that runs through the family.
+    if (k < 4) for (let i = 0; i < 13; i++) { const y = 19 + Math.round(Math.sin(i / 12 * Math.PI) * 3); rect(c, x + 26 + i, y - 1, 1, 4, C.ink); px(c, x + 26 + i, y, C.r3); px(c, x + 26 + i, y + 1, C.r2); }
+    portrait(c, x, 5, 26, 26, { kind: 'pickaxe', tier, ribbon: k > 0 });
+    document.querySelector('.layer').insertAdjacentHTML('beforeend',
+      `<div class="step" style="left:${(x - 4) * SCALE}px"><div class="wordmark"><span class="back">${name}</span><span class="front"><i class="${k ? 'brass' : 'cream'}">${name}</i></span></div><div class="note">${note}</div></div>`);
+    if (k === turn) { const g = now % 4; sparkle(c, x + 4 + g * 6, 7 + g * 5, [1, 2, 2, 1][g], wall, [C.white, C.brassPale, C.brassLight]); }
+  });
+
+  frame(c, W, H, 3, C.ink, null);
+  document.getElementById('art').prepend(scaled(art, SCALE));
+  ready();
+</script>
+</body>
+</html>

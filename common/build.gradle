@@ -1,11 +1,18 @@
 plugins {
     id 'multiloader-common'
-    id 'net.neoforged.moddev'
 }
 
-// Vanilla-only (no loader) Minecraft for the shared code
-neoForge {
-    neoFormVersion = neo_form_version
+// Vanilla-only (no loader) Minecraft with Mojang's names for the shared code
+if (isFrom('1.21')) {
+    apply plugin: 'net.neoforged.moddev'
+    neoForge {
+        neoFormVersion = neo_form_version
+    }
+} else {
+    apply plugin: 'net.neoforged.moddev.legacyforge'
+    legacyForge {
+        mcpVersion = minecraft_version
+    }
 }
 
 dependencies {

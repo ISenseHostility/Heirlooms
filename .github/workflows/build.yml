@@ -1,0 +1,72 @@
+# Builds the mod for every Minecraft version and loader. You can download the jars from the finished run.
+name: Build
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md', 'branding/**', 'curseforge.html']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      minecraft:
+        description: One of the files in versions/, or all
+        type: string
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    name: List the versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      versions: ${{ steps.list.outputs.versions }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: list
+        env:
+          MINECRAFT: ${{ inputs.minecraft || 'all' }}
+        run: |
+          versions=$(ls versions | sed -n 's/\.properties$//p' | jq -Rnc --arg only "$MINECRAFT" '[inputs | select($only == "all" or . == $only)]')
+          if [ "$versions" = '[]' ]; then
+            echo "::error::There is no versions/$MINECRAFT.properties."
+            exit 1
+          fi
+          echo "versions=$versions" | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    name: Minecraft ${{ matrix.minecraft }}
+    needs: versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ${{ fromJson(needs.versions.outputs.versions) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          # Older versions of Minecraft need their own Java. Gradle itself runs on the last one.
+          java-version: |
+            17
+            21
+            25
+      # Also checks the Gradle wrapper jar
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Build
+        run: ./gradlew build "-Pmc=$MINECRAFT"
+        env:
+          MINECRAFT: ${{ matrix.minecraft }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jars-${{ matrix.minecraft }}
+          path: |
+            */build/libs/toolheirlooms-*.jar
+            !common/build/libs/*
+            !**/*-sources.jar
+          if-no-files-found: error

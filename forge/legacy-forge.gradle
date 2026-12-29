@@ -1,0 +1,53 @@
+// Forge for Minecraft 1.20.1
+apply plugin: 'net.neoforged.moddev.legacyforge'
+
+legacyForge {
+    if (project.hasProperty('legacy_neoforge')) {
+        // -Plegacy_neoforge: try the Forge jar on NeoForge for 1.20.1, which still runs Forge mods
+        enable { neoForgeVersion = legacy_neoforge_version }
+    } else {
+        version = "${minecraft_version}-${forge_version}"
+    }
+
+    runs {
+        client {
+            client()
+            gameDirectory = file('runs/client')
+        }
+        server {
+            server()
+            gameDirectory = file('runs/server')
+            programArgument('--nogui')
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+// The mixins use Mojang's names. This writes down what those are called in the game, in a "refmap".
+mixin {
+    add(sourceSets.main, "${mod_id}.refmap.json")
+    config("${mod_id}.mixins.json")
+}
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+// Forge reads mixin configs from the jar manifest
+jar {
+    manifest.attributes([
+            'MixinConfigs': "${mod_id}.mixins.json"
+    ])
+}
+
+// The mixin config is shared with Fabric, which doesn't need a refmap, so it's only added here
+processResources {
+    filesMatching("${mod_id}.mixins.json") {
+        filter { String line -> line.replace('"package"', "\"refmap\": \"${mod_id}.refmap.json\",\n  \"package\"") }
+    }
+}
