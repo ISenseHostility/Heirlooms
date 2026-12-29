@@ -10,6 +10,7 @@ The logo, banners, diagrams, section headers and badges for Heirlooms. They are 
 | File | Size | Used for |
 | --- | --- | --- |
 | [`icon.png`](icon.png) | 512 × 512 | Project avatar on CurseForge |
+| [`icon.gif`](icon.gif) | 512 × 512 | The same icon, animated |
 | [`logo.png`](logo.png) | 978 × 300 | Icon and wordmark, transparent background |
 | [`banner.gif`](banner.gif) | 1600 × 512 | Animated banner at the top of the README and the CurseForge page |
 | [`banner.png`](banner.png) | 1600 × 512 | The same banner, standing still |
@@ -46,7 +47,8 @@ node render.js banner   # only files with "banner" in their name
 | [`src/generations.html`](src/generations.html) | The family portraits, `?frame=0` to `19` |
 | [`src/header.html`](src/header.html) | Section headers, `?title=…&icon=…` |
 | [`src/badge.html`](src/badge.html) | The badges |
-| [`src/icon.html`](src/icon.html), [`src/logo.html`](src/logo.html), [`src/footer.html`](src/footer.html) | The rest |
+| [`src/icon.html`](src/icon.html) | The icon, `?frame=0` to `23` |
+| [`src/logo.html`](src/logo.html), [`src/footer.html`](src/footer.html) | The rest |
 
 ## Palette
 

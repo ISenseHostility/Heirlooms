@@ -657,8 +657,8 @@
     return inside;
   }
 
-  /** The 32 x 32 mod icon: a keepsake in a gilded frame. */
-  function icon() {
+  /** The 32 x 32 mod icon: a keepsake in a gilded frame. `now` goes from 0 to 23, and 0 is the icon that stands still. */
+  function icon(now = 0) {
     const W = 32, H = 32, sub = canvas(W, H);
     const c = sub.getContext('2d', { willReadFrequently: true });
     rect(c, 0, 0, W, H, C.ink);
@@ -679,10 +679,26 @@
     // Little ornaments in the middle of every side.
     [[15, 2], [16, 2], [15, 29], [16, 29], [2, 15], [2, 16], [29, 15], [29, 16]].forEach(([x, y]) => px(c, x, y, C.r2));
     [[14, 2], [17, 2], [14, 29], [17, 29], [2, 14], [2, 17], [29, 14], [29, 17]].forEach(([x, y]) => px(c, x, y, C.brassDeep));
-    glow(c, 16, 16, 19, [C.w1, C.w2, C.w3, C.w4, C.w5, C.w6], pic);
+    glow(c, 16, 16, 19 + 2.5 * Math.sin(now / 24 * Math.PI * 2), [C.w1, C.w2, C.w3, C.w4, C.w5, C.w6], pic);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (pic(x, y) && !sub.getContext('2d').getImageData(x, y, 1, 1).data[1]) px(c, x, y, C.w1);
-    draw(c, S.keepsake(), 8, 8);
-    sparkle(c, 9, 10, 1, pic); sparkle(c, 23, 23, 1, pic); px(c, 22, 8, C.brassPale); px(c, 11, 24, C.w7);
+    const keepsake = S.keepsake(), top = 8 - [0, 1, 1, 0][Math.floor(now / 6)];
+    draw(c, keepsake, 8, top);
+
+    // Every sparkle has its own turn: how big it is in each frame, with nothing for a dash.
+    const twinkle = (x, y, sizes) => { const s = sizes[Math.floor(now / 2)]; if (s !== '-') sparkle(c, x, y, +s, pic); };
+    twinkle(9, 10, '110---012111'); twinkle(23, 23, '121110---011');
+    const dot = (x, y, color, from, to) => { if (now < from || now >= to) px(c, x, y, color); };
+    dot(22, 8, C.brassPale, 6, 14); dot(11, 24, C.w7, 12, 20);
+
+    // Light that slides over the frame, and along the keepsake from its end to the broken tip.
+    if (now >= 9 && now < 19) {
+      const at = reader(c, W, H), shine = (x, y, d) => { if (d >= 0 && d <= 5) px(c, x, y, mix(at(x, y), C.white, d === 0 || d === 5 ? 0.25 : 0.6)); };
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const item = (keepsake.data[y - top] || [])[x - 8];
+        if (gold(x, y) && !hole(x, y)) shine(x, y, x + y - (now - 9) * 7);
+        else if (item && item !== C.ink) shine(x, y, x - y + 16 - (now - 10) * 4);
+      }
+    }
     return sub;
   }
 

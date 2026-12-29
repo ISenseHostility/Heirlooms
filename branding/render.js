@@ -42,6 +42,7 @@ const badges = [
 // A job with `frames` becomes a GIF: the page is drawn once for every ?frame=, and every frame is shown `delay` ms.
 const jobs = [
   { page: 'icon.html', query: { scale: 16 }, out: 'icon.png' },
+  { page: 'icon.html', query: { scale: 16 }, out: 'icon.gif', frames: 24, delay: 100 },
   { page: 'icon.html', query: { scale: 8 }, out: '../common/src/main/resources/toolheirlooms.png' },
   { page: 'logo.html', out: 'logo.png' },
   { page: 'banner.html', out: 'banner.png' },
