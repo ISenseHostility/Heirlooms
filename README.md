@@ -97,6 +97,12 @@ No, a tool only inherits once. Use it until it breaks to add a memory to the fam
 **Why did my tool leave nothing behind?**<br>
 It had nothing to remember. That happens to a hoe that only tilled soil, for example. Swords and spears only remember the mobs you kill with them, and nothing counts in creative mode.
 
+**Can I lose a Keepsake?**<br>
+It doesn't burn, not even in lava, and one that falls out of a broken tool waits there until someone picks it up. Explosions and the void still destroy it.
+
+**Can I update my world to a newer version of Minecraft?**<br>
+Yes, your tools and Keepsakes keep their memories, also when you come from 1.20.1.
+
 **Can I repair an heirloom?**<br>
 Yes, with an anvil or Mending. Two tools in a crafting grid make a new tool, without memories.
 
@@ -116,6 +122,8 @@ You need Java 25 to run Gradle, and Java 17 and 21 for the older versions of Min
 | `./gradlew build -Pmc=1.20.1` | Makes the jars for one Minecraft version, in `<loader>/build/libs` |
 | `./gradlew :fabric:runClient -Pmc=1.20.1` | Starts the game with the mod |
 | `python3 test/servertest.py --accept-eula` | Wears out tools on a real server, for every version and loader |
+| `python3 test/jartest.py --accept-eula` | Tests the finished jars on servers for every Minecraft version, with worlds from the last release and from 1.20.1 |
+| `python3 test/clienttest.py --accept-eula` | Plays the real game, alone and with two players on a server. Needs Linux with Xvfb |
 
 The versions are the files in [`versions/`](versions). Without `-Pmc`, you get the newest one.
 
@@ -126,7 +134,7 @@ The versions are the files in [`versions/`](versions). Without `-Pmc`, you get t
 | `<project>/src/main` | What is the same in every version of Minecraft |
 | `<project>/src/from_1.21`, `before_26.1`, … | What is only for some of them |
 
-**Publishing:** the [Publish to CurseForge](.github/workflows/publish-curseforge.yml) workflow builds every version and uploads it to CurseForge. You start it by hand, from the Actions tab. It needs a repository secret named `CURSEFORGE_TOKEN` (a [CurseForge API token](https://legacy.curseforge.com/account/api-tokens)) and a repository variable named `CURSEFORGE_PROJECT_ID` (the number on the mod's CurseForge page). Before a release, raise `mod_revision` in [`gradle.properties`](gradle.properties) and write what's new in the [changelog](CHANGELOG.md).
+**Publishing:** the [Publish to CurseForge](.github/workflows/publish-curseforge.yml) workflow builds every version and uploads it to CurseForge. You start it by hand, from the Actions tab. It needs a repository secret named `CURSEFORGE_TOKEN` (a [CurseForge API token](https://legacy.curseforge.com/account/api-tokens)) and a repository variable named `CURSEFORGE_PROJECT_ID` (the number on the mod's CurseForge page). Before a release, raise `mod_revision` in [`gradle.properties`](gradle.properties) and write what's new in the [changelog](CHANGELOG.md). [`releases.json`](releases.json) keeps track of what was uploaded.
 
 **Branding:** the images are drawn in code too. See [`branding/`](branding).
 

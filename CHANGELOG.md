@@ -3,6 +3,15 @@
 Every release has a number, which is the last part of the file's version: `26.4.0.1` is release 1 for Minecraft 26.4.
 The notes of a release are shown with its files on CurseForge.
 
+## Release 2
+
+**Heirlooms no longer forget.** Your tools now keep their memories when you update an old world, and a Keepsake is harder to lose.
+
+- **Worlds from Minecraft 1.20.1:** tools, heirlooms and Keepsakes keep their memories when you open the world in a newer version. Did you already do that with release 1? Then the memories come back too. *(Minecraft 1.21.1 and newer)*
+- **Keepsakes don't burn**, not even in lava, and one that falls out of a broken tool stays there until someone picks it up. It used to be gone after five minutes.
+- **Potatoes:** the extra crop is now always a potato. It could be a poisonous one.
+- **A new tool** no longer bobs down and up in your hand the first time it remembers something. *(Minecraft 26.1 and newer)*
+
 ## Release 1
 
 **The first release!** When a tool breaks, it leaves behind a keepsake that remembers what you used it for. Craft it with a new tool to pass on a small bonus.
