@@ -8,6 +8,7 @@ On every server it checks that:
   - the self-test passes in a jar that is built like the finished one, and is the same apart from the self-test;
   - a world from the last release (see releases.json) keeps its tools, Keepsakes and heirlooms;
   - the finished jar starts, and a chest is still the same after a restart;
+  - a world from Minecraft 1.20.1 keeps them too, on 1.21.1 and on the newest version;
   - the log has no errors or warnings about the mod.
 
 Everything happens in build/jartest/. Needs Java 25 in JAVA_HOME, and Java 17 and 21 next to it. Always uses the newest
@@ -36,6 +37,10 @@ WORK = ROOT / 'build' / 'jartest'
 START_TIMEOUT = 10 * 60
 CHEST = '0 100 0'
 OTHER_CHEST = '2 100 0'
+# Forge says this about every mod that was updated since the world was last open
+UPDATED = r'The following mods have version differences that were not resolved:\n(?:(?!' + MOD + r' .*MISSING)\w+ \(version \S+ -> \S+\)\n)+Things may not work well\.$'
+# NeoForge has another name for the data of mods than Forge 1.20.1 had, and says this about Forge's own data as well
+RENAMED = UPDATED + '|Missing data pack mod:' + MOD + '$'
 
 
 class Problem(Exception):
@@ -429,6 +434,9 @@ def check_chest(server, mc, chest, scale, made_in):
 
 # --------------------------------------------------------------------------------------------------------------- Tests
 
+worlds = threading.Lock()
+
+
 def jar_for(loader, mc, kind):
     # NeoForge runs the jar for Forge on 1.20.1
     return WORK / 'jars' / MINECRAFT[mc] / kind / f"{'forge' if (loader, mc) == ('neoforge', '1.20.1') else loader}.jar"
@@ -472,7 +480,7 @@ def test(combination):
         check_chest(server, mc, CHEST, 1, mc)
         fill_chest(server, mc, OTHER_CHEST, 2)
         server.stop()
-    check_log(log('update'))
+    check_log(log('update'), UPDATED)
     passed.append('last release')
     with Server(folder, loader, mc, finished, log('restart'), 'keep') as server:
         server.ready()
@@ -481,6 +489,18 @@ def test(combination):
         server.stop()
     check_log(log('restart'))
     passed.append('restart')
+
+    if mc in ('1.21.1', NEWEST):
+        with worlds:
+            world = old_world(loader, '1.20.1')
+        with Server(folder, loader, mc, finished, log('from-1.20.1'), world) as server:
+            server.ready()
+            check_chest(server, mc, CHEST, 1, '1.20.1')
+            # Newer versions first look whether there is such a recipe, and then for players
+            server.command(f'recipe take @a {MOD}:pass_on', r'No player was found')
+            server.stop()
+        check_log(log('from-1.20.1'), RENAMED)
+        passed.append('from 1.20.1')
     return ', '.join(passed)
 
 
@@ -507,6 +527,8 @@ def main():
     WORK.mkdir(parents=True, exist_ok=True)
     combinations = [name for name in COMBINATIONS if name in (options.only or COMBINATIONS)]
     versions = {name.split('-', 1)[1] for name in combinations}
+    if versions & {'1.21.1', NEWEST}:
+        versions.add('1.20.1')
     with concurrent.futures.ThreadPoolExecutor(options.jobs) as pool:
         if not options.no_build and not all(pool.map(lambda target: attempt(build, target), sorted({MINECRAFT[mc] for mc in versions}, key=number))):
             sys.exit(1)

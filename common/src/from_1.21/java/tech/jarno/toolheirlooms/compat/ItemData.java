@@ -1,16 +1,24 @@
 package tech.jarno.toolheirlooms.compat;
 
+import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ByIdMap;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import tech.jarno.toolheirlooms.Heirlooms;
 import tech.jarno.toolheirlooms.heirloom.Lineage;
 import tech.jarno.toolheirlooms.heirloom.Memory;
 import tech.jarno.toolheirlooms.heirloom.ToolKind;
 import tech.jarno.toolheirlooms.heirloom.Usage;
 
+import java.util.Optional;
 import java.util.function.BiConsumer;
 
 /** What the mod remembers on items. Uses data components, which exist since Minecraft 1.20.5. */
@@ -73,12 +81,46 @@ public final class ItemData {
         stack.set(TOOL_KIND, kind);
     }
 
+    /**
+     * When a world from Minecraft 1.20.1 is updated, the game moves everything it doesn't know to the custom data of the item.
+     * This moves it on to where the mod looks.
+     */
+    public static void findOldMemories(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) {
+            return;
+        }
+        CompoundTag tag = data.copyTag();
+        int size = tag.size();
+        // Release 1 didn't look here, so the tool may have been used since
+        take(tag, "usage", Usage.CODEC).ifPresent(old -> setUsage(stack, old.plus(usage(stack))));
+        // And it may be an heirloom of another tool by now. A tool only inherits once, so the old memories stay where they are.
+        if (lineage(stack).isEmpty()) {
+            take(tag, "lineage", Lineage.CODEC).ifPresent(old -> setLineage(stack, old));
+        }
+        if (toolKind(stack) == null) {
+            take(tag, "tool_kind", ToolKind.CODEC).ifPresent(old -> setToolKind(stack, old));
+        }
+        if (tag.size() != size) {
+            CustomData.set(DataComponents.CUSTOM_DATA, stack, tag);
+        }
+    }
+
+    /** Leaves it in the tag if it can't be read. */
+    private static <T> Optional<T> take(CompoundTag tag, String name, Codec<T> codec) {
+        String key = Heirlooms.MOD_ID + ":" + name;
+        Tag value = tag.get(key);
+        Optional<T> result = value == null ? Optional.empty() : codec.parse(NbtOps.INSTANCE, value).result();
+        result.ifPresent(found -> tag.remove(key));
+        return result;
+    }
+
     /** Whether the only difference is what they've been used on. */
     public static boolean sameExceptUsage(ItemStack a, ItemStack b) {
         return a.is(b.getItem()) && ItemStack.matches(withoutUsage(a), withoutUsage(b));
     }
 
-    private static ItemStack withoutUsage(ItemStack stack) {
+    public static ItemStack withoutUsage(ItemStack stack) {
         ItemStack copy = stack.copy();
         copy.remove(USAGE);
         return copy;

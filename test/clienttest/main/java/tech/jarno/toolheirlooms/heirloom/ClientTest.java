@@ -426,6 +426,11 @@ public final class ClientTest {
     }
 
     private static void setBlock(String id) {
+        if (!id.equals("air")) {
+            // The player's own game breaks a block a bit earlier than the server
+            MinecraftServer server = game.getSingleplayerServer();
+            await("room for " + id, () -> server.overworld().getBlockState(TARGET).isAir());
+        }
         command("setblock 0 101 2 minecraft:" + id);
         await(id + " is there", () -> game.level.getBlockState(TARGET).is(Compat.block("minecraft:" + id).orElseThrow()));
     }
@@ -435,8 +440,13 @@ public final class ClientTest {
     }
 
     private static void clearInventory() {
-        server(server -> player(server).getInventory().clearContent());
-        await("empty hands", () -> game.player.getInventory().isEmpty());
+        // Also what still lies around, or the player picks it up right after this
+        command("kill @e[type=item]");
+        MinecraftServer server = game.getSingleplayerServer();
+        await("empty hands", () -> {
+            server.execute(() -> player(server).getInventory().clearContent());
+            return game.player.getInventory().isEmpty();
+        });
     }
 
     private static ItemStack worn(ItemStack stack, int usesLeft) {

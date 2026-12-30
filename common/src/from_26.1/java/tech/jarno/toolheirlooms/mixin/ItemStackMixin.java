@@ -1,6 +1,7 @@
 package tech.jarno.toolheirlooms.mixin;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -14,11 +15,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import tech.jarno.toolheirlooms.compat.ItemData;
 import tech.jarno.toolheirlooms.heirloom.ToolLife;
 import tech.jarno.toolheirlooms.heirloom.Tooltips;
 
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 @Mixin(ItemStack.class)
 abstract class ItemStackMixin {
@@ -28,6 +31,18 @@ abstract class ItemStackMixin {
     private void toolheirlooms$rememberBlock(Level level, BlockState state, BlockPos pos, Player owner, CallbackInfo info) {
         if (owner instanceof ServerPlayer player) {
             ToolLife.onBlockMined(player, (ItemStack) (Object) this, state, pos);
+        }
+    }
+
+    /**
+     * The game compares the number of components first, so the first use would still make the tool bob down and up, even though
+     * SwapAnimation says to ignore what changed.
+     */
+    @Inject(method = "matchesIgnoringComponents(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;"
+            + "Ljava/util/function/Predicate;)Z", at = @At("RETURN"), cancellable = true)
+    private static void toolheirlooms$ignoreFirstUse(ItemStack a, ItemStack b, Predicate<DataComponentType<?>> ignored, CallbackInfoReturnable<Boolean> info) {
+        if (!info.getReturnValueZ() && a.has(ItemData.USAGE) != b.has(ItemData.USAGE) && ignored.test(ItemData.USAGE)) {
+            info.setReturnValue(ItemStack.matchesIgnoringComponents(ItemData.withoutUsage(a), ItemData.withoutUsage(b), ignored));
         }
     }
 

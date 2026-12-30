@@ -21,7 +21,7 @@ public final class ModContent {
     }
 
     public static void registerItems(BiConsumer<String, Item> registry) {
-        keepsake = new Item(Compat.itemProperties("keepsake").stacksTo(1).rarity(Rarity.UNCOMMON));
+        keepsake = new Item(Compat.itemProperties("keepsake").stacksTo(1).rarity(Rarity.UNCOMMON).fireResistant());
         registry.accept("keepsake", keepsake);
     }
 

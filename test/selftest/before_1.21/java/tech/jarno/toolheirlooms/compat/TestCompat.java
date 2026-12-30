@@ -13,6 +13,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -20,6 +21,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import tech.jarno.toolheirlooms.heirloom.Bonuses;
+import tech.jarno.toolheirlooms.heirloom.Usage;
 
 import java.util.UUID;
 
@@ -39,7 +41,7 @@ public final class TestCompat {
         return type.create(level);
     }
 
-    public static void hurt(ServerLevel level, LivingEntity mob, DamageSource source, float damage) {
+    public static void hurt(ServerLevel level, Entity mob, DamageSource source, float damage) {
         mob.hurt(source, damage);
     }
 
@@ -68,6 +70,15 @@ public final class TestCompat {
 
     public static ItemStack saveAndLoad(ServerLevel level, ItemStack stack) {
         return ItemStack.of(stack.save(new CompoundTag()));
+    }
+
+    /** In this version, nothing moves: a tool just keeps its data. */
+    public static ItemStack updateWorld(ServerLevel level, ItemStack old, Usage since) {
+        ItemStack updated = old.copy();
+        if (!since.memories().isEmpty()) {
+            ItemData.setUsage(updated, ItemData.usage(old).plus(since));
+        }
+        return saveAndLoad(level, updated);
     }
 
     public static ItemStack sendAndReceive(ServerLevel level, ItemStack stack) {

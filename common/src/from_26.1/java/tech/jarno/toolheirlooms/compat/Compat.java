@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -42,7 +43,11 @@ public final class Compat {
         return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id(name)));
     }
 
+    /** Stays there until someone picks it up. */
     public static void drop(ServerPlayer player, ItemStack stack) {
-        player.spawnAtLocation(player.level(), stack);
+        ItemEntity item = player.spawnAtLocation(player.level(), stack);
+        if (item != null) {
+            item.setUnlimitedLifetime();
+        }
     }
 }

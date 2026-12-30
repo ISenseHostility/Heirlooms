@@ -39,7 +39,7 @@ import java.util.List;
 public final class SelfTest {
 
     /** How many checks there are, so that one that silently stops running counts as a failure. Raise it with every new check. */
-    private static final int CHECKS = 41;
+    private static final int CHECKS = 46;
 
     private static final BlockPos POS = new BlockPos(0, 150, 0);
     private static final EntityType<? extends LivingEntity> ZOMBIE = mob("zombie"), SKELETON = mob("skeleton"), COW = mob("cow");
@@ -66,6 +66,7 @@ public final class SelfTest {
                 player.setGameMode(GameType.SURVIVAL);
                 player.setOnGround(true);
                 testMining();
+                testDropping();
                 testCrafting();
                 testKilling();
                 testFarming();
@@ -133,6 +134,29 @@ public final class SelfTest {
         mine(Blocks.STONE.defaultBlockState());
         player.setGameMode(GameType.SURVIVAL);
         check("doesn't count in creative", usage(pickaxe).memories().isEmpty(), usage(pickaxe));
+    }
+
+    private static void testDropping() {
+        ItemStack stick = new ItemStack(Items.STICK);
+        ItemEntity burning = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), stick);
+        ItemEntity keepsake = dropKeepsake();
+        TestCompat.hurt(level, burning, level.damageSources().lava(), 100);
+        TestCompat.hurt(level, keepsake, level.damageSources().lava(), 100);
+        check("a keepsake doesn't burn", burning.isRemoved() && !keepsake.isRemoved(), keepsake);
+        ItemEntity old = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), stick);
+        for (int i = 0; i < 6100; i++) {
+            if (!old.isRemoved()) old.tick();
+            if (!keepsake.isRemoved()) keepsake.tick();
+        }
+        check("a keepsake waits until someone picks it up", old.isRemoved() && !keepsake.isRemoved(), keepsake.getAge());
+        keepsake.discard();
+    }
+
+    private static ItemEntity dropKeepsake() {
+        ItemStack pickaxe = hold(new ItemStack(Items.IRON_PICKAXE));
+        wearOut(pickaxe);
+        mine(Blocks.STONE.defaultBlockState());
+        return droppedKeepsakes().get(0);
     }
 
     private static void testCrafting() {
@@ -203,6 +227,15 @@ public final class SelfTest {
         double extra = harvest(heirloom, wheat.getStateForAge(7), Items.WHEAT) - 1;
         check("20% extra wheat with two memories", extra > 0.17 && extra < 0.23, extra);
         check("no extra wheat without one", harvest(new ItemStack(Items.IRON_HOE), wheat.getStateForAge(7), Items.WHEAT) == 1, "");
+        ItemStack potatoes = heirloom(Items.IRON_HOE, Memory.of(Blocks.POTATOES), Memory.of(Blocks.POTATOES));
+        BlockState ripe = ((CropBlock) Blocks.POTATOES).getStateForAge(7);
+        int potato = 0, poisonous = 0;
+        for (int i = 0; i < 1000; i++) {
+            for (ItemStack drop : Bonuses.harvest(potatoes, ripe, level, List.of(new ItemStack(Items.POTATO), new ItemStack(Items.POISONOUS_POTATO)))) {
+                if (drop.is(Items.POTATO)) potato++; else poisonous++;
+            }
+        }
+        check("the extra potato is never a poisonous one", potato > 1100 && poisonous == 1000, potato + " and " + poisonous);
         check("nothing extra from unripe wheat", harvest(heirloom, wheat.getStateForAge(3), Items.WHEAT_SEEDS) == 1, "");
     }
 
@@ -233,6 +266,12 @@ public final class SelfTest {
         check("saves and loads, blocks from removed mods too", ItemStack.matches(tool, loaded), loaded);
         ItemStack keepsake = keepsake(ToolKind.SPEAR, Memory.of(ZOMBIE));
         check("reaches the player", ItemStack.matches(tool, TestCompat.sendAndReceive(level, tool)) && ItemStack.matches(keepsake, TestCompat.sendAndReceive(level, keepsake)), "");
+
+        check("finds the memories of a world from 1.20.1", ItemStack.matches(tool, TestCompat.updateWorld(level, tool, Usage.NONE))
+                && ItemStack.matches(keepsake, TestCompat.updateWorld(level, keepsake, Usage.NONE)), TestCompat.updateWorld(level, tool, Usage.NONE));
+        ItemStack used = TestCompat.updateWorld(level, tool, Usage.NONE.with(Memory.of(ZOMBIE)).with(Memory.of(ZOMBIE)).with(Memory.of(COW)));
+        check("adds up what a tool did before and after that", used(used, Memory.of(ZOMBIE)) == 3 && used(used, Memory.of(COW)) == 1
+                && ItemData.lineage(used).equals(ItemData.lineage(tool)), usage(used));
 
         Usage usage = Usage.NONE;
         Memory favorite = Memory.of(Blocks.STONE);
@@ -318,10 +357,14 @@ public final class SelfTest {
 
     /** Takes the keepsakes off the ground. */
     private static List<ItemStack> keepsakes() {
-        List<ItemEntity> found = level.getEntitiesOfClass(ItemEntity.class, new AABB(POS).inflate(8), e -> e.getItem().is(ModContent.keepsake()));
+        List<ItemEntity> found = droppedKeepsakes();
         List<ItemStack> stacks = found.stream().map(ItemEntity::getItem).toList();
         found.forEach(ItemEntity::discard);
         return stacks;
+    }
+
+    private static List<ItemEntity> droppedKeepsakes() {
+        return level.getEntitiesOfClass(ItemEntity.class, new AABB(POS).inflate(8), e -> e.getItem().is(ModContent.keepsake()));
     }
 
     private static ItemStack heirloom(Item item, Memory... memories) {
