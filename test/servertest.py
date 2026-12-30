@@ -28,10 +28,10 @@ VERSIONS = sorted((p.stem for p in (ROOT / 'versions').glob('*.properties')), ke
 TIMEOUT = 30 * 60
 
 
-def copy_mod(copy):
+def copy_mod(copy, mod=ROOT, tests=('selftest',)):
     """Copies the mod and adds the self-test to the copy. Keeps the copy's build caches, so the next run is faster."""
     skip = {'.git', '.idea', 'build', 'runs', 'test', 'branding', '.gradle'}
-    for source in ROOT.iterdir():
+    for source in mod.iterdir():
         if source.name in skip:
             continue
         if source.is_file():
@@ -40,10 +40,16 @@ def copy_mod(copy):
         else:
             shutil.rmtree(copy / source.name / 'src', ignore_errors=True)
             shutil.copytree(source, copy / source.name, ignore=lambda _, names: skip & set(names), dirs_exist_ok=True)
-    shutil.copytree(ROOT / 'test' / 'selftest', copy / 'common' / 'src', dirs_exist_ok=True)
+    for test in tests:
+        shutil.copytree(ROOT / 'test' / test, copy / 'common' / 'src', dirs_exist_ok=True)
+    if 'selftest' in tests:
+        add_mixins(copy, 'mixins', ['SelfTestAccess', 'SelfTestMixin'])
+
+
+def add_mixins(copy, side, names):
     for config in (copy / 'common' / 'src').glob('*/resources/*.mixins.json'):
         mixins = json.loads(config.read_text())
-        mixins['mixins'] += ['SelfTestAccess', 'SelfTestMixin']
+        mixins[side] += names
         config.write_text(json.dumps(mixins))
 
 

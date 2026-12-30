@@ -28,3 +28,6 @@ logs
 common/src/generated/resources/.cache
 
 .env
+
+# python
+__pycache__
