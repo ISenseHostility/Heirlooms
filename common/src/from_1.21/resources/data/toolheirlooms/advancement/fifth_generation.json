@@ -1,0 +1,20 @@
+{
+  "parent": "toolheirlooms:heirloom",
+  "display": {
+    "icon": {
+      "id": "minecraft:netherite_pickaxe"
+    },
+    "title": {
+      "translate": "toolheirlooms.advancement.fifth_generation"
+    },
+    "description": {
+      "translate": "toolheirlooms.advancement.fifth_generation.description"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "crafted": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

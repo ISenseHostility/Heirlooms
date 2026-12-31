@@ -34,6 +34,11 @@ public final class Compat {
         return Optional.ofNullable(ResourceLocation.tryParse(id)).flatMap(BuiltInRegistries.ENTITY_TYPE::getOptional);
     }
 
+    /** What a block or mob that an older world remembers is called now. */
+    public static String currentId(String id) {
+        return id;
+    }
+
     public static TagKey<Item> itemTag(String id) {
         return TagKey.create(Registries.ITEM, ResourceLocation.tryParse(id));
     }

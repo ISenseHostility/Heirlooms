@@ -1,7 +1,9 @@
 package tech.jarno.toolheirlooms.compat;
 
 import net.minecraft.client.Minecraft;
-
+import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
+import net.minecraft.client.multiplayer.ClientAdvancements;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -19,6 +21,20 @@ public final class ClientTestCompat {
 
     public static void unbreakable(ItemStack stack) {
         stack.getOrCreateTag().putBoolean("Unbreakable", true);
+    }
+
+    public static boolean hasAdvancement(ServerPlayer player, String name) {
+        return player.getAdvancements().getOrStartProgress(player.level().getServer().getAdvancements().getAdvancement(Compat.id(name))).isDone();
+    }
+
+    public static void openAdvancements(Minecraft game) {
+        ClientTestGui.open(game, new AdvancementsScreen(game.player.connection.getAdvancements()));
+    }
+
+    /** In the open screen with the advancements. */
+    public static void showOwnTab(Minecraft game) {
+        ClientAdvancements advancements = game.player.connection.getAdvancements();
+        advancements.setSelectedTab(advancements.getAdvancements().get(Compat.id("keepsake")), true);
     }
 
     /** Null in versions without spears. */

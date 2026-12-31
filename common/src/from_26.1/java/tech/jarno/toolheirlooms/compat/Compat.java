@@ -35,6 +35,11 @@ public final class Compat {
         return Optional.ofNullable(Identifier.tryParse(id)).flatMap(BuiltInRegistries.ENTITY_TYPE::getOptional);
     }
 
+    /** What a block or mob that an older world remembers is called now. Chains are the only ones with a new name since 1.20.1. */
+    public static String currentId(String id) {
+        return id.equals("minecraft:chain") ? "minecraft:iron_chain" : id;
+    }
+
     public static TagKey<Item> itemTag(String id) {
         return TagKey.create(Registries.ITEM, Identifier.parse(id));
     }

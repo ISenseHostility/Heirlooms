@@ -1,5 +1,6 @@
 package tech.jarno.toolheirlooms.heirloom;
 
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.CraftingContainer;
@@ -27,6 +28,12 @@ public class PassOnRecipe extends CustomRecipe {
     @Override
     public ItemStack assemble(CraftingContainer grid, RegistryAccess registries) {
         return PassingOn.craft(grid.getItems());
+    }
+
+    /** Nothing stays behind. Some mods have tools that you get back after crafting with them, and then there would be two. */
+    @Override
+    public NonNullList<ItemStack> getRemainingItems(CraftingContainer grid) {
+        return NonNullList.withSize(grid.getContainerSize(), ItemStack.EMPTY);
     }
 
     @Override

@@ -15,7 +15,8 @@ public record Usage(List<Memory> memories) {
     /** Every use sends the whole list to the player, so it has to stay short. */
     private static final int MAX_MEMORIES = 16;
 
-    public static final Codec<Usage> CODEC = Memory.CODEC.listOf().xmap(Usage::new, Usage::memories);
+    /** Adds up the same thing, because a block can be in the list with its old and its new name. */
+    public static final Codec<Usage> CODEC = Memory.CODEC.listOf().xmap(memories -> NONE.plus(new Usage(memories)), Usage::memories);
 
     public Usage {
         memories = List.copyOf(memories);

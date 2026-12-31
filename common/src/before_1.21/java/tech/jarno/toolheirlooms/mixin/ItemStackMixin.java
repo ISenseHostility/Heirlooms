@@ -32,6 +32,14 @@ abstract class ItemStackMixin {
         }
     }
 
+    /** When a player takes it out of a crafting table, or anything else that makes items. */
+    @Inject(method = "onCraftedBy", at = @At("HEAD"))
+    private void toolheirlooms$celebrate(Level level, Player owner, int amount, CallbackInfo info) {
+        if (owner instanceof ServerPlayer player) {
+            ToolLife.onCrafted(player, (ItemStack) (Object) this);
+        }
+    }
+
     /** Where the game plays the breaking sound, right before the tool disappears. */
     @Inject(method = "hurtAndBreak", at = @At(value = "INVOKE", target = "Ljava/util/function/Consumer;accept(Ljava/lang/Object;)V", remap = false))
     private void toolheirlooms$leaveKeepsake(int damage, LivingEntity owner, Consumer<?> onBroken, CallbackInfo info) {

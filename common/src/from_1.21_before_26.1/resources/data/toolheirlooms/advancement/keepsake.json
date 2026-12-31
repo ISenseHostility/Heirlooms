@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "toolheirlooms:keepsake"
+    },
+    "title": {
+      "translate": "toolheirlooms.advancement.keepsake"
+    },
+    "description": {
+      "translate": "toolheirlooms.advancement.keepsake.description"
+    },
+    "background": "minecraft:textures/block/stripped_dark_oak_log.png"
+  },
+  "criteria": {
+    "keepsake": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": ["toolheirlooms:keepsake"]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -31,6 +31,14 @@ abstract class ItemStackMixin {
         }
     }
 
+    /** When a player takes it out of a crafting table, or anything else that makes items. */
+    @Inject(method = "onCraftedBy", at = @At("HEAD"))
+    private void toolheirlooms$celebrate(Level level, Player owner, int amount, CallbackInfo info) {
+        if (owner instanceof ServerPlayer player) {
+            ToolLife.onCrafted(player, (ItemStack) (Object) this);
+        }
+    }
+
     /** Right below the name. The list is empty if the item hides its tooltip. */
     @Inject(method = "getTooltipLines", at = @At("RETURN"))
     private void toolheirlooms$addTooltip(Item.TooltipContext context, Player player, TooltipFlag flag, CallbackInfoReturnable<List<Component>> info) {

@@ -19,7 +19,7 @@ public record Memory(Subject subject, String id, int count) {
 
     public static final Codec<Memory> CODEC = RecordCodecBuilder.create(i -> i.group(
             Subject.CODEC.fieldOf("subject").forGetter(Memory::subject),
-            Codec.STRING.fieldOf("id").forGetter(Memory::id),
+            Codec.STRING.xmap(Compat::currentId, id -> id).fieldOf("id").forGetter(Memory::id),
             Codec.INT.fieldOf("count").forGetter(Memory::count)
     ).apply(i, Memory::new));
 

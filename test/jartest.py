@@ -402,7 +402,13 @@ def chest_items(mc, scale):
     for kind in ('pickaxe', 'hoe', 'sword'):
         items.append((f'diamond_{kind}', 0, {'lineage': [favorites[kind]]}))
         items.append((f'diamond_{kind}', 9, {'lineage': [favorites[kind]] * 2 + family[2:], 'usage': [favorites[kind]]}))
+    items.append(('golden_pickaxe', 0, {'lineage': [block('chain', 40)], 'usage': [block('chain', 6)]}))
     return items
+
+
+def renamed(value):
+    """Chains have another id since Minecraft 1.21.9."""
+    return json.loads(json.dumps(value).replace('"minecraft:chain"', '"minecraft:iron_chain"'))
 
 
 def fill_chest(server, mc, chest, scale):
@@ -422,6 +428,8 @@ def check_chest(server, mc, chest, scale, made_in):
     server.command('forceload add 0 0', r'[Mm]arked|[Ff]orce|[Nn]o chunks')
     found = parse(server.command_when_loaded(f'data get block {chest} Items', r'has the following block data: (.*)')[1])
     expected = chest_items(made_in, scale)
+    if number(mc) >= [26, 1]:
+        expected = renamed(expected)
     if len(found) != len(expected):
         raise Problem(f'the chest has {len(found)} items instead of {len(expected)}')
     for slot, (item, damage, data) in enumerate(expected):

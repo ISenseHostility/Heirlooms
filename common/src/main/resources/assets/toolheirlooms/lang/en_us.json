@@ -15,5 +15,13 @@
   "toolheirlooms.tool.shovel": "shovel",
   "toolheirlooms.tool.hoe": "hoe",
   "toolheirlooms.tool.sword": "sword",
-  "toolheirlooms.tool.spear": "spear"
+  "toolheirlooms.tool.spear": "spear",
+  "toolheirlooms.advancement.keepsake": "Something to Remember",
+  "toolheirlooms.advancement.keepsake.description": "Use a tool until it breaks, and pick up its Keepsake",
+  "toolheirlooms.advancement.heirloom": "Hand-Me-Down",
+  "toolheirlooms.advancement.heirloom.description": "Craft a Keepsake with a new tool to make an heirloom",
+  "toolheirlooms.advancement.fifth_generation": "Family Tree",
+  "toolheirlooms.advancement.fifth_generation.description": "Make an heirloom of the 5th generation",
+  "toolheirlooms.advancement.same_memories": "It Runs in the Family",
+  "toolheirlooms.advancement.same_memories.description": "Make an heirloom with four memories of the same thing"
 }

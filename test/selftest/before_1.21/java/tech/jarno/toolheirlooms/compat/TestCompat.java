@@ -2,6 +2,7 @@ package tech.jarno.toolheirlooms.compat;
 
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
+import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.FriendlyByteBuf;
@@ -16,13 +17,17 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import tech.jarno.toolheirlooms.heirloom.Bonuses;
+import tech.jarno.toolheirlooms.heirloom.PassOnRecipe;
 import tech.jarno.toolheirlooms.heirloom.Usage;
 
+import java.util.List;
 import java.util.UUID;
 
 /** What the self-test does differently in other versions of Minecraft. */
@@ -66,6 +71,16 @@ public final class TestCompat {
     public static ItemStack smithing(ServerLevel level, ItemStack... slots) {
         SimpleContainer table = new SimpleContainer(slots);
         return level.getRecipeManager().getRecipeFor(RecipeType.SMITHING, table, level).map(r -> r.assemble(table, level.registryAccess())).orElse(ItemStack.EMPTY);
+    }
+
+    /** What stays in the grid after crafting. */
+    public static List<ItemStack> remaining(ItemStack... grid) {
+        TransientCraftingContainer table = new TransientCraftingContainer(null, grid.length, 1, NonNullList.of(ItemStack.EMPTY, grid));
+        return new PassOnRecipe(Compat.id("pass_on"), CraftingBookCategory.MISC).getRemainingItems(table);
+    }
+
+    public static boolean hasAdvancement(ServerPlayer player, String name) {
+        return player.getAdvancements().getOrStartProgress(player.level().getServer().getAdvancements().getAdvancement(Compat.id(name))).isDone();
     }
 
     public static ItemStack saveAndLoad(ServerLevel level, ItemStack stack) {

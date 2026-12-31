@@ -8,6 +8,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import tech.jarno.toolheirlooms.ModContent;
+import tech.jarno.toolheirlooms.compat.Advancements;
 import tech.jarno.toolheirlooms.compat.Compat;
 import tech.jarno.toolheirlooms.compat.ItemData;
 
@@ -53,6 +54,20 @@ public final class ToolLife {
                 Compat.drop(player, keepsake);
             }
         });
+    }
+
+    public static void onCrafted(ServerPlayer player, ItemStack stack) {
+        Lineage lineage = ItemData.lineage(stack);
+        if (lineage.isEmpty() || ItemData.toolKind(stack) != null) {
+            return;
+        }
+        Advancements.award(player, "heirloom");
+        if (lineage.generation() == Lineage.MAX_GENERATIONS) {
+            Advancements.award(player, "fifth_generation");
+            if (lineage.count(lineage.memories().get(0)) == lineage.memories().size()) {
+                Advancements.award(player, "same_memories");
+            }
+        }
     }
 
     /** Nothing if there's nothing to remember, such as for a hoe that only tilled. */

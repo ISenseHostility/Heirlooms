@@ -39,7 +39,7 @@ import java.util.List;
 public final class SelfTest {
 
     /** How many checks there are, so that one that silently stops running counts as a failure. Raise it with every new check. */
-    private static final int CHECKS = 46;
+    private static final int CHECKS = 54;
 
     private static final BlockPos POS = new BlockPos(0, 150, 0);
     private static final EntityType<? extends LivingEntity> ZOMBIE = mob("zombie"), SKELETON = mob("skeleton"), COW = mob("cow");
@@ -72,6 +72,8 @@ public final class SelfTest {
                 testFarming();
                 testGenerations();
                 testSaving();
+                testRenaming();
+                testAdvancements();
                 check("number of checks", passed + failed + 1 == CHECKS, passed + failed + 1 + " of " + CHECKS);
             } catch (Throwable t) {
                 check("no exceptions", false, t);
@@ -176,6 +178,10 @@ public final class SelfTest {
         check("not on two keepsakes", craft(keepsake, keepsake).isEmpty(), "");
         check("not from an empty keepsake", craft(new ItemStack(ModContent.keepsake()), tool).isEmpty(), "");
 
+        // Stands in for a tool from another mod that comes back after crafting, because the game itself has none
+        List<ItemStack> remaining = TestCompat.remaining(keepsake, new ItemStack(Items.LAVA_BUCKET));
+        check("nothing stays behind in the grid", remaining.size() == 2 && remaining.stream().allMatch(ItemStack::isEmpty), remaining);
+
         ItemStack netherite = TestCompat.smithing(level, new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE), result, new ItemStack(Items.NETHERITE_INGOT));
         check("survives the netherite upgrade", netherite.is(Items.NETHERITE_PICKAXE) && ItemData.lineage(result).equals(ItemData.lineage(netherite)), netherite);
     }
@@ -279,6 +285,44 @@ public final class SelfTest {
             usage = usage.with(favorite).with(new Memory(Memory.Subject.BLOCK, "test:block" + i, 1));
         }
         check("the list stays short and keeps the favorite", usage.memories().size() == 16 && usage.favorite().orElseThrow().count() == 100, usage.memories().size());
+    }
+
+    /** Chains got another id after Minecraft 1.21.1. */
+    private static void testRenaming() {
+        Block chain = Compat.block("minecraft:iron_chain").or(() -> Compat.block("minecraft:chain")).orElseThrow();
+        boolean renamed = key(chain).equals("minecraft:iron_chain");
+        ItemStack tool = heirloom(Items.IRON_PICKAXE, new Memory(Memory.Subject.BLOCK, "minecraft:chain", 40));
+        ItemData.setUsage(tool, new Usage(List.of(new Memory(Memory.Subject.BLOCK, "minecraft:chain", 3), Memory.of(Blocks.STONE),
+                new Memory(Memory.Subject.BLOCK, "minecraft:iron_chain", 2))));
+        ItemStack loaded = TestCompat.saveAndLoad(level, tool);
+        check("remembers a block that has a new name", ItemData.lineage(loaded).equals(lineage(Memory.of(chain), 40)), ItemData.lineage(loaded));
+        check("and is still faster on it", near(speed(loaded, chain) / speed(new ItemStack(Items.IRON_PICKAXE), chain), 1.05F), speed(loaded, chain));
+        check("adds up the old and the new name", used(loaded, Memory.of(chain)) == (renamed ? 5 : 3) && used(loaded, Memory.of(Blocks.STONE)) == 1
+                && usage(loaded).memories().size() == (renamed ? 2 : 3), usage(loaded));
+    }
+
+    private static void testAdvancements() {
+        check("no advancements yet", advancements().isEmpty(), advancements());
+        Memory a = Memory.of(Blocks.STONE), b = Memory.of(Blocks.DEEPSLATE);
+        takeHeirloom(a);
+        check("an advancement for the first heirloom", advancements().equals(List.of("heirloom")), advancements());
+        takeHeirloom(a, a, b, a);
+        check("one for the 5th generation", advancements().equals(List.of("heirloom", "fifth_generation")), advancements());
+        takeHeirloom(a, a, a, a);
+        check("and one for four memories of the same thing", advancements().size() == 3, advancements());
+        // The one for the first keepsake comes from the game itself, so the client test looks at that one
+    }
+
+    /** Crafts it and takes it out of the crafting table, like a player does. */
+    private static void takeHeirloom(Memory... memories) {
+        CraftingMenu table = new CraftingMenu(1, player.getInventory(), ContainerLevelAccess.create(level, POS));
+        table.getSlot(1).set(keepsake(ToolKind.PICKAXE, memories));
+        table.getSlot(2).set(new ItemStack(Items.IRON_PICKAXE));
+        table.getSlot(0).onTake(player, table.getSlot(0).remove(1));
+    }
+
+    private static List<String> advancements() {
+        return List.of("heirloom", "fifth_generation", "same_memories").stream().filter(name -> TestCompat.hasAdvancement(player, name)).toList();
     }
 
     // ------------------------------------------------------------------------------------------------------------ Helpers

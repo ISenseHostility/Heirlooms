@@ -1,0 +1,19 @@
+{
+  "parent": "toolheirlooms:keepsake",
+  "display": {
+    "icon": {
+      "item": "minecraft:iron_pickaxe"
+    },
+    "title": {
+      "translate": "toolheirlooms.advancement.heirloom"
+    },
+    "description": {
+      "translate": "toolheirlooms.advancement.heirloom.description"
+    }
+  },
+  "criteria": {
+    "crafted": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

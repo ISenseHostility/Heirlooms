@@ -27,15 +27,19 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 
 import tech.jarno.toolheirlooms.heirloom.Lineage;
+import tech.jarno.toolheirlooms.heirloom.PassOnRecipe;
 import tech.jarno.toolheirlooms.heirloom.ToolKind;
 import tech.jarno.toolheirlooms.heirloom.Usage;
 
+import java.util.List;
 import java.util.UUID;
 
 /** What the self-test does differently in other versions of Minecraft. */
@@ -79,6 +83,15 @@ public final class TestCompat {
     public static ItemStack smithing(ServerLevel level, ItemStack template, ItemStack base, ItemStack addition) {
         SmithingRecipeInput table = new SmithingRecipeInput(template, base, addition);
         return level.getRecipeManager().getRecipeFor(RecipeType.SMITHING, table, level).map(r -> r.value().assemble(table, level.registryAccess())).orElse(ItemStack.EMPTY);
+    }
+
+    /** What stays in the grid after crafting. */
+    public static List<ItemStack> remaining(ItemStack... grid) {
+        return new PassOnRecipe(CraftingBookCategory.MISC).getRemainingItems(CraftingInput.of(grid.length, 1, List.of(grid)));
+    }
+
+    public static boolean hasAdvancement(ServerPlayer player, String name) {
+        return player.getAdvancements().getOrStartProgress(player.level().getServer().getAdvancements().get(Compat.id(name))).isDone();
     }
 
     public static ItemStack saveAndLoad(ServerLevel level, ItemStack stack) {

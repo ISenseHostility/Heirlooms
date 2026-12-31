@@ -34,6 +34,14 @@ abstract class ItemStackMixin {
         }
     }
 
+    /** When a player takes it out of a crafting table, or anything else that makes items. */
+    @Inject(method = "onCraftedBy", at = @At("HEAD"))
+    private void toolheirlooms$celebrate(Player owner, int amount, CallbackInfo info) {
+        if (owner instanceof ServerPlayer player) {
+            ToolLife.onCrafted(player, (ItemStack) (Object) this);
+        }
+    }
+
     /**
      * The game compares the number of components first, so the first use would still make the tool bob down and up, even though
      * SwapAnimation says to ignore what changed.

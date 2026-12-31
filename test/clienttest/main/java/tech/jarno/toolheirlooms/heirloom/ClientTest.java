@@ -133,6 +133,7 @@ public final class ClientTest {
         setBlock("crafting_table");
         pickUpAndCraft(ToolKind.PICKAXE, Items.DIAMOND_PICKAXE);
         setBlock("air");
+        advancements();
         clearInventory();
 
         keepMining();
@@ -223,6 +224,24 @@ public final class ClientTest {
         check("crafted an heirloom", ItemData.lineage(heirloom).equals(lineage) && find(stack -> stack.is(ModContent.keepsake())) < 0, ItemData.lineage(heirloom));
     }
 
+    private static void advancements() {
+        MinecraftServer server = game.getSingleplayerServer();
+        await("the advancements for the keepsake and the heirloom", () -> ClientTestCompat.hasAdvancement(player(server), "keepsake")
+                && ClientTestCompat.hasAdvancement(player(server), "heirloom"));
+        check("no other advancements", !ClientTestCompat.hasAdvancement(player(server), "fifth_generation"), "");
+        screenshot("advancement");
+        command("advancement grant @a from toolheirlooms:keepsake");
+        client(() -> ClientTestCompat.openAdvancements(game));
+        // The server first answers which tab the game opened. This screen pauses the game, so the player has no ticks to count.
+        int[] ticks = {0};
+        client(() -> everyTick = () -> ticks[0]++);
+        await("the tab is open", () -> ticks[0] >= 20);
+        client(() -> everyTick = () -> {});
+        client(() -> ClientTestCompat.showOwnTab(game));
+        screenshot("advancements");
+        client(() -> ClientTestGui.open(game, null));
+    }
+
     private static void tooltipsOfTheHeirloom() {
         showInventory();
         tooltip("heirloom", stack -> !ItemData.lineage(stack).isEmpty(), "2nd Generation", "Remembers", "Deepslate", "+5% Mining Speed");
@@ -236,7 +255,10 @@ public final class ClientTest {
         give(0, pickaxe);
         setBlock("deepslate");
         lookAt(TARGET);
-        await("holding the wooden pickaxe", () -> game.player.getMainHandItem().is(Items.WOODEN_PICKAXE) && hand() == 1);
+        await("holding the wooden pickaxe", () -> game.player.getMainHandItem().is(Items.WOODEN_PICKAXE));
+        // The game only notices the new tool in its next tick, and then the hand goes down once
+        pause(5);
+        await("the hand is up", () -> game.player.getAttackStrengthScale(0) == 1 && hand() == 1);
         await("looking at the block", ClientTest::looksAtTarget);
         int[] seen = {0, 0, 0};
         float[] last = {0};
