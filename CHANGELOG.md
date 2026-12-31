@@ -3,6 +3,14 @@
 Every release has a number, which is the last part of the file's version: `26.4.0.1` is release 1 for Minecraft 26.4.
 The notes of a release are shown with its files on CurseForge.
 
+## Release 3
+
+**Something to show for it.** There are now advancements for your heirlooms, and two bugs are gone.
+
+- **Four advancements:** for your first Keepsake, your first heirloom, one of the 5th generation, and one with four memories of the same thing. On a server, players need this release too to see what they're called.
+- **Chains:** tools and Keepsakes that remember chains from an older world get their bonus and the right name back. Minecraft calls them iron chains now. *(Minecraft 26.1 and newer)*
+- **Tools from other mods**, like the ones from GregTech, no longer stay behind in the crafting grid when you pass on a Keepsake. You got the heirloom and kept the tool too.
+
 ## Release 2
 
 **Heirlooms no longer forget.** Your tools now keep their memories when you update an old world, and a Keepsake is harder to lose.

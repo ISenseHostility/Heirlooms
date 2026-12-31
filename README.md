@@ -60,6 +60,8 @@ When an heirloom breaks, the next tool inherits all its memories and adds a new 
 
 A family goes up to the **5th generation**, with four memories. After that, every new memory replaces the oldest one.
 
+There are four advancements along the way: a first Keepsake, a first heirloom, one of the 5th generation, and one with four memories of the same thing.
+
 <a name="installation"></a>
 <img src="branding/headers/installation.gif" alt="Installation" width="100%">
 
