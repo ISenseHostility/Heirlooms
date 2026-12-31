@@ -46,5 +46,11 @@
       "26.4-forge": 10731038,
       "26.4-neoforge": 10731039
     }
+  },
+  "3": {
+    "status": "publishing",
+    "commit": "1855dc1",
+    "runs": [],
+    "files": {}
   }
 }
