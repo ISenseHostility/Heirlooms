@@ -60,6 +60,8 @@ When an heirloom breaks, the next tool inherits all its memories and adds a new 
 
 A family goes up to the **5th generation**, with four memories. After that, every new memory replaces the oldest one.
 
+Did a tool get a name in an anvil? Then the family remembers that too: *Old Faithful remembers 2,031 × Deepslate*.
+
 There are four advancements along the way: a first Keepsake, a first heirloom, one of the 5th generation, and one with four memories of the same thing.
 
 <a name="installation"></a>
@@ -110,6 +112,9 @@ Yes, with an anvil or Mending. Two tools in a crafting grid make a new tool, wit
 
 **Does it work with tools from other mods?**<br>
 Yes, if they're in Minecraft's own item tags, such as `minecraft:pickaxes`.
+
+**Which languages does it have?**<br>
+English, Brazilian Portuguese, Dutch, French, German, Russian, Simplified Chinese and Spanish.
 
 **Why is the mod's id `toolheirlooms`?**<br>
 Another mod already uses `heirlooms`. This way, you can have both.

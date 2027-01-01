@@ -3,6 +3,13 @@
 Every release has a number, which is the last part of the file's version: `26.4.0.1` is release 1 for Minecraft 26.4.
 The notes of a release are shown with its files on CurseForge.
 
+## Release 4
+
+**Good tools have names.** The family now remembers what your old tools were called, and the mod speaks seven more languages. On a server, update the server and the players together.
+
+- **Names:** did you name a tool in an anvil? When it breaks, its Keepsake remembers that name, and so does every heirloom that comes after it: *Old Faithful remembers 2,031 × Deepslate*. Older Keepsakes and heirlooms don't know the names of the tools before them.
+- **Languages:** Brazilian Portuguese, Dutch, French, German, Russian, Simplified Chinese and Spanish, next to English. Is something not quite right in yours? Tell us on GitHub.
+
 ## Release 3
 
 **Something to show for it.** There are now advancements for your heirlooms, and two bugs are gone.
