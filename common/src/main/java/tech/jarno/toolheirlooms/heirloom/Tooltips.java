@@ -2,6 +2,7 @@ package tech.jarno.toolheirlooms.heirloom;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 import tech.jarno.toolheirlooms.compat.ItemData;
 
@@ -24,7 +25,7 @@ public final class Tooltips {
             lines.accept(Component.translatable("toolheirlooms.generation." + lineage.generation()).withStyle(ChatFormatting.GOLD));
         }
         for (Memory memory : lineage.memories()) {
-            lines.accept(Component.translatable("toolheirlooms.remembers", count(memory), memory.name()).withStyle(ChatFormatting.GRAY));
+            lines.accept(remembers(memory).withStyle(ChatFormatting.GRAY));
             lines.accept(Component.literal(" ").append(bonus(memory)));
         }
     }
@@ -40,6 +41,13 @@ public final class Tooltips {
             lines.accept(Component.translatable("toolheirlooms.pass_on", Component.translatable("toolheirlooms.tool." + kind.getSerializedName()))
                     .withStyle(ChatFormatting.BLUE));
         }
+    }
+
+    /** Such as "Remembers 812 × Deepslate", or "Old Faithful remembers 812 × Deepslate" if that tool had a name. */
+    private static MutableComponent remembers(Memory memory) {
+        return memory.toolName()
+                .map(name -> Component.translatable("toolheirlooms.remembers.named", count(memory), memory.name(), Component.literal(name).withStyle(ChatFormatting.ITALIC)))
+                .orElseGet(() -> Component.translatable("toolheirlooms.remembers", count(memory), memory.name()));
     }
 
     private static String count(Memory memory) {

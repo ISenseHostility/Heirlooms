@@ -150,6 +150,17 @@ def without_selftest(name, data):
     return clean(json.loads(data))
 
 
+def check_languages(jar):
+    """Every language has the same texts as English, with the same things filled in."""
+    texts = {name: json.loads(data) for name, data in contents(jar).items() if re.fullmatch(rf'assets/{MOD}/lang/\w+\.json', name)}
+    places = lambda text: sorted(re.findall(r'%(?:\d\$)?[s%]', text))
+    english = {key: places(text) for key, text in texts[f'assets/{MOD}/lang/en_us.json'].items()}
+    for name, translation in texts.items():
+        wrong = [key for key in english.keys() | translation.keys() if key not in english or key not in translation or english[key] != places(translation[key])]
+        if wrong:
+            raise Problem(f'{name} is not like the English one: {wrong}')
+
+
 def compare_jars(finished, tested):
     a, b = contents(finished), contents(tested)
     leftovers = [name for name, data in a.items() if 'SelfTest' in name or 'ClientTest' in name or b'SelfTest' in data or b'ClientTest' in data]
@@ -384,6 +395,10 @@ def memory(subject, name, count):
     return {'subject': subject, 'id': name if ':' in name else f'minecraft:{name}', 'count': count}
 
 
+def named(memory, name):
+    return {**memory, 'name': name}
+
+
 def chest_items(mc, scale):
     """Used tools, Keepsakes of every kind, and heirlooms of the 2nd and the 5th generation. The scale makes every chest different."""
     block = lambda name, count: memory('block', name, count * scale)
@@ -402,6 +417,10 @@ def chest_items(mc, scale):
     for kind in ('pickaxe', 'hoe', 'sword'):
         items.append((f'diamond_{kind}', 0, {'lineage': [favorites[kind]]}))
         items.append((f'diamond_{kind}', 9, {'lineage': [favorites[kind]] * 2 + family[2:], 'usage': [favorites[kind]]}))
+    # Names exist since release 4. Releases before that only keep them on 1.20.1, where nothing reads the data of an item until it's used.
+    if scale > 1 or number(mc) < [1, 20, 5]:
+        items.append((f'{MOD}:keepsake', 0, {'lineage': [named(favorites['pickaxe'], 'Old Faithful')], 'tool_kind': 'pickaxe'}))
+        items.append(('diamond_axe', 0, {'lineage': [favorites['axe'], named(favorites['axe'], 'Chop "Chop" Sue')]}))
     items.append(('golden_pickaxe', 0, {'lineage': [block('chain', 40)], 'usage': [block('chain', 6)]}))
     return items
 
@@ -472,6 +491,8 @@ def test(combination):
 
     compare_jars(jar_for(loader, mc, 'finished'), jar_for(loader, mc, 'selftest'))
     passed.append('same jar')
+    check_languages(jar_for(loader, mc, 'finished'))
+    passed.append('languages')
     with Server(folder, loader, mc, jar_for(loader, mc, 'selftest'), log('selftest')) as server:
         server.process.wait(START_TIMEOUT)
     results = (folder / 'selftest.log').read_text(encoding='utf-8') if (folder / 'selftest.log').exists() else ''

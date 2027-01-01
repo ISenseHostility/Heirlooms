@@ -73,7 +73,9 @@ public final class ToolLife {
     /** Nothing if there's nothing to remember, such as for a hoe that only tilled. */
     static ItemStack keepsakeOf(ItemStack tool, ToolKind kind) {
         Lineage inherited = ItemData.lineage(tool);
-        Lineage lineage = ItemData.usage(tool).favorite().map(inherited::with).orElse(inherited);
+        Lineage lineage = ItemData.usage(tool).favorite()
+                .map(memory -> ItemData.customName(tool).map(memory::ofTool).orElse(memory))
+                .map(inherited::with).orElse(inherited);
         if (lineage.isEmpty()) {
             return ItemStack.EMPTY;
         }

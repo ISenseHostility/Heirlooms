@@ -7,6 +7,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ByIdMap;
@@ -28,6 +29,7 @@ public final class ItemData {
             ByteBufCodecs.idMapper(i -> i == 1 ? Memory.Subject.MOB : Memory.Subject.BLOCK, Memory.Subject::ordinal), Memory::subject,
             ByteBufCodecs.STRING_UTF8, Memory::id,
             ByteBufCodecs.VAR_INT, Memory::count,
+            ByteBufCodecs.optional(ByteBufCodecs.STRING_UTF8), Memory::toolName,
             Memory::new);
 
     /** What a tool has been used on since it was made. */
@@ -79,6 +81,11 @@ public final class ItemData {
 
     public static void setToolKind(ItemStack stack, ToolKind kind) {
         stack.set(TOOL_KIND, kind);
+    }
+
+    /** The name it got in an anvil. Empty if it's just called what it is. */
+    public static Optional<String> customName(ItemStack stack) {
+        return Optional.ofNullable(stack.get(DataComponents.CUSTOM_NAME)).map(Component::getString).filter(name -> !name.isBlank());
     }
 
     /**

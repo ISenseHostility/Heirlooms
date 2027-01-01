@@ -1,7 +1,10 @@
 package tech.jarno.toolheirlooms.heirloom;
 
+import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,6 +12,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.Item;
@@ -31,6 +35,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Wears out tools on a real server and checks what they leave behind. servertest.py adds this class to a copy of the mod,
@@ -39,7 +44,7 @@ import java.util.List;
 public final class SelfTest {
 
     /** How many checks there are, so that one that silently stops running counts as a failure. Raise it with every new check. */
-    private static final int CHECKS = 54;
+    private static final int CHECKS = 61;
 
     private static final BlockPos POS = new BlockPos(0, 150, 0);
     private static final EntityType<? extends LivingEntity> ZOMBIE = mob("zombie"), SKELETON = mob("skeleton"), COW = mob("cow");
@@ -71,6 +76,7 @@ public final class SelfTest {
                 testKilling();
                 testFarming();
                 testGenerations();
+                testNames();
                 testSaving();
                 testRenaming();
                 testAdvancements();
@@ -265,12 +271,50 @@ public final class SelfTest {
         check("an unused heirloom gives its memories back", tool.isEmpty() && ItemData.lineage(keepsakes().get(0)).memories().size() == 4, "");
     }
 
+    private static void testNames() {
+        ItemStack pickaxe = rename(new ItemStack(Items.IRON_PICKAXE), "Old Faithful");
+        ItemStack keepsake = wearOutOn(pickaxe, Blocks.STONE);
+        List<Memory> memories = ItemData.lineage(keepsake).memories();
+        check("a keepsake remembers the name from an anvil", memories.equals(List.of(Memory.of(Blocks.STONE).ofTool("Old Faithful"))), memories);
+        ItemStack heirloom = craft(keepsake, new ItemStack(Items.IRON_PICKAXE));
+        check("the next tool doesn't get the name itself", ItemData.customName(heirloom).isEmpty() && ItemData.lineage(heirloom).equals(ItemData.lineage(keepsake)), heirloom);
+        memories = ItemData.lineage(wearOutOn(heirloom, Blocks.STONE)).memories();
+        check("the family keeps the name, and a tool without one adds none", memories.size() == 2 && memories.get(0).toolName().equals(Optional.of("Old Faithful"))
+                && memories.get(1).toolName().isEmpty(), memories);
+        ItemStack both = heirloom(Items.IRON_PICKAXE, memories.toArray(Memory[]::new));
+        check("memories with and without a name add up", near(speed(both, Blocks.STONE) / speed(new ItemStack(Items.IRON_PICKAXE), Blocks.STONE), 1.1F), speed(both, Blocks.STONE));
+        String cut = Memory.of(Blocks.STONE).ofTool("\uD83D\uDE00".repeat(60)).toolName().orElseThrow();
+        check("a very long name is cut off", cut.equals("\uD83D\uDE00".repeat(50)), cut.length());
+        String plain = Memory.CODEC.encodeStart(JsonOps.INSTANCE, new Memory(Memory.Subject.BLOCK, "minecraft:stone", 3)).result().orElseThrow().toString();
+        check("without a name, it's saved like in the first releases", plain.equals("{\"subject\":\"block\",\"id\":\"minecraft:stone\",\"count\":3}"), plain);
+        // Not every server knows the texts, so the client test looks at those
+        List<Component> lines = new ArrayList<>();
+        Tooltips.addLineage(keepsake, lines::add);
+        check("the tooltip has the name", lines.get(0).getContents() instanceof TranslatableContents text && text.getKey().equals("toolheirlooms.remembers.named")
+                && text.getArgs()[2] instanceof Component name && name.getString().equals("Old Faithful"), lines);
+    }
+
+    private static ItemStack rename(ItemStack stack, String name) {
+        AnvilMenu anvil = new AnvilMenu(1, player.getInventory(), ContainerLevelAccess.create(level, POS));
+        anvil.getSlot(0).set(stack);
+        anvil.setItemName(name);
+        return anvil.getSlot(2).getItem().copy();
+    }
+
+    /** Breaks the tool on this block and returns its keepsake. */
+    private static ItemStack wearOutOn(ItemStack tool, Block block) {
+        hold(tool);
+        wearOut(tool);
+        mine(block.defaultBlockState());
+        return keepsakes().get(0);
+    }
+
     private static void testSaving() {
-        ItemStack tool = heirloom(Items.IRON_PICKAXE, Memory.of(Blocks.DEEPSLATE), new Memory(Memory.Subject.BLOCK, "gone:ore", 5));
+        ItemStack tool = heirloom(Items.IRON_PICKAXE, Memory.of(Blocks.DEEPSLATE).ofTool("Old Faithful"), new Memory(Memory.Subject.BLOCK, "gone:ore", 5));
         ItemData.setUsage(tool, Usage.NONE.with(Memory.of(ZOMBIE)));
         ItemStack loaded = TestCompat.saveAndLoad(level, tool);
         check("saves and loads, blocks from removed mods too", ItemStack.matches(tool, loaded), loaded);
-        ItemStack keepsake = keepsake(ToolKind.SPEAR, Memory.of(ZOMBIE));
+        ItemStack keepsake = keepsake(ToolKind.SPEAR, Memory.of(ZOMBIE).ofTool("Zombie \"Poker\" ü"));
         check("reaches the player", ItemStack.matches(tool, TestCompat.sendAndReceive(level, tool)) && ItemStack.matches(keepsake, TestCompat.sendAndReceive(level, keepsake)), "");
 
         check("finds the memories of a world from 1.20.1", ItemStack.matches(tool, TestCompat.updateWorld(level, tool, Usage.NONE))

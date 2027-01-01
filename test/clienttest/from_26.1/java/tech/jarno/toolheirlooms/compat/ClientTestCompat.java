@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
 import net.minecraft.client.multiplayer.ClientAdvancements;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Unit;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ContainerInput;
@@ -20,6 +21,10 @@ public final class ClientTestCompat {
     /** Clicks a slot in the open screen, or shift-clicks it. */
     public static void click(Minecraft game, int slot, boolean shift) {
         game.gameMode.handleContainerInput(game.player.containerMenu.containerId, slot, 0, shift ? ContainerInput.QUICK_MOVE : ContainerInput.PICKUP, game.player);
+    }
+
+    public static void rename(ItemStack stack, String name) {
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
     }
 
     public static void unbreakable(ItemStack stack) {

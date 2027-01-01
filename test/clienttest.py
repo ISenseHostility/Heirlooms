@@ -13,6 +13,7 @@ to it, and Xvfb. Two players need three programs at once, so they never run next
 """
 import argparse
 import concurrent.futures
+import contextlib
 import os
 import re
 import shutil
@@ -45,6 +46,12 @@ maxFps:30
 guiScale:2
 graphicsMode:0
 '''
+
+
+def language(loader, target):
+    """Every combination tries another translation, so that the 17 jars together try them all."""
+    languages = sorted(path.stem for path in (ROOT / 'common/src/main/resources/assets/toolheirlooms/lang').glob('*.json') if path.stem != 'en_us')
+    return languages[COMBINATIONS.index(f'{loader}-{target}') % len(languages)]
 
 
 def prepare(copy, project, arguments):
@@ -87,8 +94,9 @@ class Game:
             command.append(f"--args={' '.join(arguments)}")
         with open(log, 'wb') as out:
             self.process = subprocess.Popen(command, cwd=copy, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, start_new_session=True, env={
-                **os.environ, 'CI': 'true', 'CLIENTTEST_ROLE': role, 'DISPLAY': self.display, 'XDG_RUNTIME_DIR': str(runtime),
-                'LIBGL_ALWAYS_SOFTWARE': '1', 'SDL_VIDEO_FORCE_EGL': '1', 'SDL_VIDEO_X11_FORCE_EGL': '1'})
+                **os.environ, 'CI': 'true', 'CLIENTTEST_ROLE': role, 'CLIENTTEST_LANGUAGE': language(loader, target), 'DISPLAY': self.display,
+                'XDG_RUNTIME_DIR': str(runtime), 'LIBGL_ALWAYS_SOFTWARE': '1',
+                'SDL_VIDEO_FORCE_EGL': '1', 'SDL_VIDEO_X11_FORCE_EGL': '1'})
 
     def results(self):
         """What the test found, once it's done."""
@@ -117,7 +125,7 @@ class Game:
         try:
             file = self.run / 'clienttest.log'
             if file.exists():
-                for label, picture in re.findall(r'^SCREENSHOT (\S+) .*?([\w.-]+\.png)', file.read_text(encoding='utf-8'), re.MULTILINE):
+                for label, picture in re.findall(r'^SCREENSHOT (\S+) .*?([\d._-]+\.png)', file.read_text(encoding='utf-8'), re.MULTILINE):
                     source = self.run / 'screenshots' / picture
                     if source.exists():
                         shutil.copy2(source, SHOTS / f'{name}-{label}.png')
@@ -135,6 +143,8 @@ class Game:
 
 
 worlds = threading.Lock()
+# Every game with Forge downloads the sounds to the same place, and two of them at once break each other's files
+forge = threading.Lock()
 
 
 def flat_world(target):
@@ -152,6 +162,11 @@ def flat_world(target):
 
 def alone(combination):
     loader, target = combination.split('-', 1)
+    with forge if loader == 'forge' else contextlib.nullcontext():
+        return play_alone(combination, loader, target)
+
+
+def play_alone(combination, loader, target):
     world = flat_world(target)
     game = Game(WORK / target, loader, target, ['--username', 'Miner', '--quickPlaySingleplayer', 'test'], 'single', WORK / f'{combination}.log')
     # Gradle takes longer to start the game than this takes
@@ -181,7 +196,9 @@ def together(combination):
                                    WORK / f'{combination}-{role}.log')
             for name in ('Miner', 'Crafter'):
                 server.wait(rf'{name} joined the game', timeout=TIMEOUT)
-            damage = '{Damage:249}' if number(mc) < [1, 20, 5] else '[damage=249]'
+            # The name is JSON in a string until Minecraft 1.21.5
+            damage = ("{Damage:249,display:{Name:'\"Old Faithful\"'}}" if number(mc) < [1, 20, 5]
+                      else "[damage=249,custom_name='\"Old Faithful\"']" if number(mc) < [1, 21, 5] else '[damage=249,custom_name="Old Faithful"]')
             server.command('tp Crafter 0.5 100 24.5', r'Teleported Crafter')
             server.command('tp Miner 0.5 100 0.5', r'Teleported Miner')
             server.command(f'item replace entity Miner weapon.mainhand with minecraft:iron_pickaxe{damage}', r'Replaced (a|1) slot')

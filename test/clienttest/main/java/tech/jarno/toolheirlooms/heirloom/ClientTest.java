@@ -1,5 +1,7 @@
 package tech.jarno.toolheirlooms.heirloom;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -31,13 +33,18 @@ import tech.jarno.toolheirlooms.mixin.ClientTestMouse;
 import tech.jarno.toolheirlooms.mixin.ClientTestScreen;
 
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -52,6 +59,9 @@ public final class ClientTest {
 
     /** What this player does: "single" plays alone, "miner" and "crafter" play together on a server. */
     private static final String ROLE = System.getenv().getOrDefault("CLIENTTEST_ROLE", "single");
+    private static final String LANGUAGE = System.getenv().getOrDefault("CLIENTTEST_LANGUAGE", "nl_nl");
+    /** What the pickaxe is called that breaks. */
+    private static final String NAME = "Old Faithful";
     private static final long TIMEOUT = 180_000;
     /** The block the player looks at, right in front of their eyes. */
     private static final BlockPos TARGET = new BlockPos(0, 101, 2);
@@ -127,11 +137,22 @@ public final class ClientTest {
         command("tp @a 0.5 100 0.5");
         await("standing on the floor", () -> game.player.onGround() && game.player.getY() == 100);
 
-        give(0, worn(new ItemStack(Items.IRON_PICKAXE), 3));
+        ItemStack pickaxe = worn(new ItemStack(Items.IRON_PICKAXE), 3);
+        ClientTestCompat.rename(pickaxe, NAME);
+        give(0, pickaxe);
         mineUntilItBreaks(true);
         give(1, new ItemStack(Items.DIAMOND_PICKAXE));
         setBlock("crafting_table");
         pickUpAndCraft(ToolKind.PICKAXE, Items.DIAMOND_PICKAXE);
+        // The player's own game shows the heirloom before the server has made it, and that needs the crafting table
+        MinecraftServer server = game.getSingleplayerServer();
+        await("the server made the heirloom", () -> {
+            for (int i = 0; i < 36; i++) {
+                ItemStack stack = player(server).getInventory().getItem(i);
+                if (stack.is(Items.DIAMOND_PICKAXE) && !ItemData.lineage(stack).isEmpty()) return true;
+            }
+            return false;
+        });
         setBlock("air");
         advancements();
         clearInventory();
@@ -193,6 +214,7 @@ public final class ClientTest {
         await("picked up the keepsake", () -> find(stack -> stack.is(ModContent.keepsake())) >= 0);
         ItemStack keepsake = client(() -> game.player.getInventory().getItem(find(stack -> stack.is(ModContent.keepsake()))).copy());
         Lineage lineage = ItemData.lineage(keepsake);
+        check("the keepsake remembers the name of the pickaxe", lineage.memories().get(0).toolName().equals(Optional.of(NAME)), lineage);
         check("the keepsake remembers what was mined", ItemData.toolKind(keepsake) == kind && lineage.memories().size() == 1
                 && lineage.memories().get(0).isAbout(Memory.of(Blocks.DEEPSLATE)), lineage);
         if (!ROLE.equals("single")) {
@@ -244,7 +266,7 @@ public final class ClientTest {
 
     private static void tooltipsOfTheHeirloom() {
         showInventory();
-        tooltip("heirloom", stack -> !ItemData.lineage(stack).isEmpty(), "2nd Generation", "Remembers", "Deepslate", "+5% Mining Speed");
+        tooltip("heirloom", stack -> !ItemData.lineage(stack).isEmpty(), "2nd Generation", NAME + " remembers 1 × Deepslate", "+5% Mining Speed");
         client(() -> game.player.closeContainer());
     }
 
@@ -344,6 +366,7 @@ public final class ClientTest {
         give(11, keepsake);
         give(13, with(Items.DIAMOND_PICKAXE, new Memory(Memory.Subject.BLOCK, "minecraft:deepslate", 2031)));
         give(15, with(Items.DIAMOND_SWORD, new Memory(Memory.Subject.MOB, "minecraft:zombie", 44)));
+        give(20, with(Items.NETHERITE_PICKAXE, new Memory(Memory.Subject.BLOCK, "minecraft:stone", 1988).ofTool(NAME)));
         give(17, with(Items.DIAMOND_HOE, new Memory(Memory.Subject.BLOCK, "minecraft:potatoes", 91)));
         await("the tools are there", () -> find(stack -> stack.is(Items.DIAMOND_HOE)) >= 0);
         showInventory();
@@ -352,7 +375,35 @@ public final class ClientTest {
         tooltip("block", stack -> stack.is(Items.DIAMOND_PICKAXE), "2nd Generation", "Remembers 2,031 × Deepslate", "+5% Mining Speed");
         tooltip("mob", stack -> stack.is(Items.DIAMOND_SWORD), "2nd Generation", "Remembers 44 × Zombie", "+0.5 Damage");
         tooltip("crop", stack -> stack.is(Items.DIAMOND_HOE), "2nd Generation", "Remembers 91 × Potatoes", "+10% Extra Crop Chance");
+        tooltip("named", stack -> stack.is(Items.NETHERITE_PICKAXE), "2nd Generation", NAME + " remembers 1,988 × Stone", "+5% Mining Speed");
+        translation();
         client(() -> game.player.closeContainer());
+    }
+
+    /** The same tooltips in another language, which clienttest.py picks. */
+    private static void translation() {
+        CompletableFuture<Void> loaded = client(() -> {
+            game.options.languageCode = LANGUAGE;
+            game.getLanguageManager().setSelected(LANGUAGE);
+            return game.reloadResourcePacks();
+        });
+        loaded.join();
+        // The loading screen takes a moment to fade away
+        pause(60);
+        JsonObject texts;
+        try (Reader reader = new InputStreamReader(ClientTest.class.getResourceAsStream("/assets/toolheirlooms/lang/" + LANGUAGE + ".json"), StandardCharsets.UTF_8)) {
+            texts = JsonParser.parseReader(reader).getAsJsonObject();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        Function<String, String> text = key -> texts.get(key).getAsString();
+        String deepslate = Blocks.DEEPSLATE.getName().getString(), stone = Blocks.STONE.getName().getString();
+        tooltip("translated-keepsake", stack -> stack.is(ModContent.keepsake()), text.apply("item.toolheirlooms.keepsake"),
+                String.format(text.apply("toolheirlooms.remembers"), "812", deepslate), String.format(text.apply("toolheirlooms.bonus.speed"), 5),
+                String.format(text.apply("toolheirlooms.pass_on"), text.apply("toolheirlooms.tool.pickaxe")));
+        tooltip("translated-named", stack -> stack.is(Items.NETHERITE_PICKAXE), text.apply("toolheirlooms.generation.2"),
+                String.format(text.apply("toolheirlooms.remembers.named"), "1,988", stone, NAME));
+        tooltip("translated-used", stack -> stack.is(Items.IRON_PICKAXE), String.format(text.apply("toolheirlooms.mostly_used"), stone, "1,234"));
     }
 
     /** Checks the texts, and makes a screenshot to look at. */

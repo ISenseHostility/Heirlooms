@@ -3,6 +3,7 @@ package tech.jarno.toolheirlooms.compat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
 import net.minecraft.client.multiplayer.ClientAdvancements;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
@@ -17,6 +18,10 @@ public final class ClientTestCompat {
     /** Clicks a slot in the open screen, or shift-clicks it. */
     public static void click(Minecraft game, int slot, boolean shift) {
         game.gameMode.handleInventoryMouseClick(game.player.containerMenu.containerId, slot, 0, shift ? ClickType.QUICK_MOVE : ClickType.PICKUP, game.player);
+    }
+
+    public static void rename(ItemStack stack, String name) {
+        stack.setHoverName(Component.literal(name));
     }
 
     public static void unbreakable(ItemStack stack) {

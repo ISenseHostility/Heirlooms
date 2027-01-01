@@ -10,6 +10,8 @@ import tech.jarno.toolheirlooms.heirloom.Lineage;
 import tech.jarno.toolheirlooms.heirloom.ToolKind;
 import tech.jarno.toolheirlooms.heirloom.Usage;
 
+import java.util.Optional;
+
 /** What the mod remembers on items. Uses NBT, because this version has no data components yet. */
 public final class ItemData {
 
@@ -46,6 +48,11 @@ public final class ItemData {
 
     public static void setToolKind(ItemStack stack, ToolKind kind) {
         set(stack, TOOL_KIND, ToolKind.CODEC, kind);
+    }
+
+    /** The name it got in an anvil. Empty if it's just called what it is. */
+    public static Optional<String> customName(ItemStack stack) {
+        return stack.hasCustomHoverName() ? Optional.of(stack.getHoverName().getString()).filter(name -> !name.isBlank()) : Optional.empty();
     }
 
     /** Whether the only difference is what they've been used on. */
