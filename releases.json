@@ -94,5 +94,11 @@
       "26.4-forge": 10790165,
       "26.4-neoforge": 10790166
     }
+  },
+  "5": {
+    "status": "publishing",
+    "commit": "4915824",
+    "runs": [],
+    "files": {}
   }
 }
