@@ -30,9 +30,13 @@ public final class Tooltips {
         }
     }
 
+    /** What the tool is used on the most, and whether it has done enough to retire. */
     public static void addUsage(ItemStack stack, Consumer<Component> lines) {
         ItemData.usage(stack).favorite().ifPresent(memory -> lines.accept(
                 Component.translatable("toolheirlooms.mostly_used", memory.name(), count(memory)).withStyle(ChatFormatting.DARK_GRAY)));
+        if (ToolLife.canRetire(stack)) {
+            lines.accept(Component.translatable("toolheirlooms.retire").withStyle(ChatFormatting.BLUE));
+        }
     }
 
     public static void addToolKind(ItemStack stack, Consumer<Component> lines) {

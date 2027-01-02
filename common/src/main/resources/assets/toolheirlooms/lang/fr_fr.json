@@ -8,6 +8,7 @@
   "toolheirlooms.remembers.named": "%3$s se souvient de : %1$s × %2$s",
   "toolheirlooms.mostly_used": "Surtout utilisé sur : %1$s (%2$s)",
   "toolheirlooms.pass_on": "À combiner avec un outil neuf : %s",
+  "toolheirlooms.retire": "À placer seul dans un établi pour obtenir son souvenir",
   "toolheirlooms.bonus.speed": "+%s %% de vitesse de minage",
   "toolheirlooms.bonus.damage": "+%s de dégâts",
   "toolheirlooms.bonus.crops": "+%s %% de chances de récolte bonus",

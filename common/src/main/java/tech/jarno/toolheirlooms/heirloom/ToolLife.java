@@ -70,6 +70,14 @@ public final class ToolLife {
         }
     }
 
+    /**
+     * Whether it can become a keepsake before it breaks: after as many uses as it has durability. A new tool breaks before that,
+     * so this is for the ones that were repaired, or that hardly wear out, like a hoe that only harvests.
+     */
+    static boolean canRetire(ItemStack tool) {
+        return tool.getMaxDamage() > 0 && ItemData.usage(tool).total() >= tool.getMaxDamage() && ToolKind.of(tool).isPresent();
+    }
+
     /** Nothing if there's nothing to remember, such as for a hoe that only tilled. */
     static ItemStack keepsakeOf(ItemStack tool, ToolKind kind) {
         Lineage inherited = ItemData.lineage(tool);

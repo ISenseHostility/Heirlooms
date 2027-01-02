@@ -34,8 +34,8 @@ import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 
+import tech.jarno.toolheirlooms.heirloom.HeirloomRecipe;
 import tech.jarno.toolheirlooms.heirloom.Lineage;
-import tech.jarno.toolheirlooms.heirloom.PassOnRecipe;
 import tech.jarno.toolheirlooms.heirloom.ToolKind;
 import tech.jarno.toolheirlooms.heirloom.Usage;
 
@@ -86,8 +86,8 @@ public final class TestCompat {
     }
 
     /** What stays in the grid after crafting. */
-    public static List<ItemStack> remaining(ItemStack... grid) {
-        return new PassOnRecipe().getRemainingItems(CraftingInput.of(grid.length, 1, List.of(grid)));
+    public static List<ItemStack> remaining(boolean retire, ItemStack... grid) {
+        return new HeirloomRecipe(retire).getRemainingItems(CraftingInput.of(grid.length, 1, List.of(grid)));
     }
 
     public static boolean hasAdvancement(ServerPlayer player, String name) {

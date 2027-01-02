@@ -8,6 +8,7 @@
   "toolheirlooms.remembers.named": "%3$s помнит: %1$s × %2$s",
   "toolheirlooms.mostly_used": "Чаще всего: %1$s (%2$s)",
   "toolheirlooms.pass_on": "Соедините с новым инструментом: %s",
+  "toolheirlooms.retire": "Положите отдельно в верстак, чтобы получить памятную вещь",
   "toolheirlooms.bonus.speed": "+%s%% к скорости добычи",
   "toolheirlooms.bonus.damage": "+%s к урону",
   "toolheirlooms.bonus.crops": "+%s%% к шансу лишнего урожая",

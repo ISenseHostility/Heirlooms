@@ -44,7 +44,7 @@ import java.util.Optional;
 public final class SelfTest {
 
     /** How many checks there are, so that one that silently stops running counts as a failure. Raise it with every new check. */
-    private static final int CHECKS = 61;
+    private static final int CHECKS = 73;
 
     private static final BlockPos POS = new BlockPos(0, 150, 0);
     private static final EntityType<? extends LivingEntity> ZOMBIE = mob("zombie"), SKELETON = mob("skeleton"), COW = mob("cow");
@@ -73,6 +73,7 @@ public final class SelfTest {
                 testMining();
                 testDropping();
                 testCrafting();
+                testRetiring();
                 testKilling();
                 testFarming();
                 testGenerations();
@@ -185,11 +186,71 @@ public final class SelfTest {
         check("not from an empty keepsake", craft(new ItemStack(ModContent.keepsake()), tool).isEmpty(), "");
 
         // Stands in for a tool from another mod that comes back after crafting, because the game itself has none
-        List<ItemStack> remaining = TestCompat.remaining(keepsake, new ItemStack(Items.LAVA_BUCKET));
+        List<ItemStack> remaining = TestCompat.remaining(false, keepsake, new ItemStack(Items.LAVA_BUCKET));
         check("nothing stays behind in the grid", remaining.size() == 2 && remaining.stream().allMatch(ItemStack::isEmpty), remaining);
 
         ItemStack netherite = TestCompat.smithing(level, new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE), result, new ItemStack(Items.NETHERITE_INGOT));
         check("survives the netherite upgrade", netherite.is(Items.NETHERITE_PICKAXE) && ItemData.lineage(result).equals(ItemData.lineage(netherite)), netherite);
+    }
+
+    private static void testRetiring() {
+        int uses = new ItemStack(Items.IRON_PICKAXE).getMaxDamage();
+        ItemStack tool = heirloom(Items.IRON_PICKAXE, Memory.of(Blocks.STONE));
+        ItemData.setUsage(tool, used(Blocks.DEEPSLATE, uses - 11, Blocks.STONE, 10));
+        check("a tool can't retire before it has done enough", craft(tool).isEmpty() && !tooltip(tool).contains("toolheirlooms.retire"), tooltip(tool));
+        hold(tool);
+        mine(Blocks.DEEPSLATE.defaultBlockState());
+        check("the tooltip says when it can", tooltip(tool).equals(List.of("toolheirlooms.mostly_used", "toolheirlooms.retire")), tooltip(tool));
+
+        CraftingMenu table = new CraftingMenu(1, player.getInventory(), ContainerLevelAccess.create(level, POS));
+        table.getSlot(5).set(tool.copy());
+        ItemStack keepsake = table.getSlot(0).remove(1);
+        table.getSlot(0).onTake(player, keepsake);
+        check("a retired tool becomes a keepsake with all its memories", keepsake.is(ModContent.keepsake()) && keepsake.getCount() == 1
+                && ItemData.toolKind(keepsake) == ToolKind.PICKAXE && ItemData.usage(keepsake).memories().isEmpty() && ItemData.lineage(keepsake).equals(
+                Lineage.NONE.with(Memory.of(Blocks.STONE)).with(new Memory(Memory.Subject.BLOCK, key(Blocks.DEEPSLATE), uses - 10))), ItemData.lineage(keepsake));
+        check("and is gone", table.getSlot(5).getItem().isEmpty() && table.getSlot(0).getItem().isEmpty(), table.getSlot(5).getItem());
+        wearOut(tool);
+        hold(tool);
+        TestCompat.use(tool, player);
+        List<ItemStack> broken = keepsakes();
+        check("it gives the same as when it breaks", broken.size() == 1 && ItemStack.matches(broken.get(0), keepsake), broken);
+        ItemStack heirloom = craft(keepsake, new ItemStack(Items.IRON_PICKAXE));
+        check("the next tool inherits from it, and starts over", ItemData.lineage(heirloom).equals(ItemData.lineage(keepsake)) && craft(heirloom).isEmpty(), heirloom);
+
+        ItemStack ready = new ItemStack(Items.IRON_PICKAXE);
+        ItemData.setUsage(ready, used(Blocks.DEEPSLATE, uses, Blocks.STONE, 1));
+        ItemStack two = craft(ready, ready);
+        check("two tools at once are only repaired", two.is(Items.IRON_PICKAXE) && ItemData.lineage(two).isEmpty() && usage(two).memories().isEmpty(), two);
+        check("nothing happens with something else in the grid", craft(ready, new ItemStack(Items.STICK)).isEmpty(), "");
+        check("a keepsake can't retire", craft(keepsake).isEmpty(), "");
+        check("only tools can retire", craft(with(Items.ELYTRA, used(Blocks.STONE, 5000, Blocks.DIRT, 1))).isEmpty()
+                && craft(with(Items.STICK, used(Blocks.STONE, 5000, Blocks.DIRT, 1))).isEmpty(), "");
+        // A tool from another mod that comes back after crafting, like in testCrafting
+        List<ItemStack> remaining = TestCompat.remaining(true, new ItemStack(Items.LAVA_BUCKET));
+        check("a retired tool doesn't stay behind in the grid", remaining.size() == 1 && remaining.get(0).isEmpty(), remaining);
+
+        // Harvesting doesn't wear out a hoe, so this is the only way for one that does nothing else
+        ItemStack hoe = hold(new ItemStack(Items.WOODEN_HOE));
+        for (int i = 0; i < hoe.getMaxDamage(); i++) mine(((CropBlock) Blocks.WHEAT).getStateForAge(7));
+        check("a hoe can retire after enough harvests", hoe.getDamageValue() == 0 && ItemData.lineage(craft(hoe)).equals(lineage(Memory.of(Blocks.WHEAT), hoe.getMaxDamage())), craft(hoe));
+    }
+
+    private static ItemStack with(Item item, Usage usage) {
+        ItemStack stack = new ItemStack(item);
+        ItemData.setUsage(stack, usage);
+        return stack;
+    }
+
+    private static Usage used(Block most, int count, Block other, int otherCount) {
+        return new Usage(List.of(new Memory(Memory.Subject.BLOCK, key(most), count), new Memory(Memory.Subject.BLOCK, key(other), otherCount)));
+    }
+
+    /** The names of the texts about what a tool was used on. Not every server knows the texts themselves. */
+    private static List<String> tooltip(ItemStack stack) {
+        List<Component> lines = new ArrayList<>();
+        Tooltips.addUsage(stack, lines::add);
+        return lines.stream().map(line -> line.getContents() instanceof TranslatableContents text ? text.getKey() : line.getString()).toList();
     }
 
     private static void testKilling() {

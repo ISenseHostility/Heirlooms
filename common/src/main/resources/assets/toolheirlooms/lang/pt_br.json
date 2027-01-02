@@ -8,6 +8,7 @@
   "toolheirlooms.remembers.named": "%3$s lembra-se de %1$s × %2$s",
   "toolheirlooms.mostly_used": "Mais usado em: %1$s (%2$s)",
   "toolheirlooms.pass_on": "Combine com uma ferramenta nova: %s",
+  "toolheirlooms.retire": "Coloque só isto em uma bancada de trabalho para obter a lembrança",
   "toolheirlooms.bonus.speed": "+%s%% de velocidade de mineração",
   "toolheirlooms.bonus.damage": "+%s de dano",
   "toolheirlooms.bonus.crops": "+%s%% de chance de colheita extra",

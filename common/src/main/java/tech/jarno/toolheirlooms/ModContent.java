@@ -4,7 +4,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import tech.jarno.toolheirlooms.compat.Compat;
-import tech.jarno.toolheirlooms.heirloom.PassOnRecipe;
+import tech.jarno.toolheirlooms.heirloom.HeirloomRecipe;
 
 import java.util.function.BiConsumer;
 
@@ -26,6 +26,7 @@ public final class ModContent {
     }
 
     public static void registerRecipeSerializers(BiConsumer<String, RecipeSerializer<?>> registry) {
-        registry.accept("pass_on", PassOnRecipe.SERIALIZER);
+        registry.accept("pass_on", HeirloomRecipe.PASS_ON);
+        registry.accept("retire", HeirloomRecipe.RETIRE);
     }
 }

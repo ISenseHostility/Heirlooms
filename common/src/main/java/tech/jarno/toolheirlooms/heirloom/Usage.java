@@ -58,6 +58,11 @@ public record Usage(List<Memory> memories) {
         return new Usage(result);
     }
 
+    /** How often the tool was used on anything that's in the list. */
+    public long total() {
+        return memories.stream().mapToLong(Memory::count).sum();
+    }
+
     /** What the tool was used on the most. */
     public Optional<Memory> favorite() {
         return memories.stream().max(Comparator.comparingInt(Memory::count));

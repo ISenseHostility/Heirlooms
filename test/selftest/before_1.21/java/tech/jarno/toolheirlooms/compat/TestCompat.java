@@ -24,7 +24,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import tech.jarno.toolheirlooms.heirloom.Bonuses;
-import tech.jarno.toolheirlooms.heirloom.PassOnRecipe;
+import tech.jarno.toolheirlooms.heirloom.HeirloomRecipe;
 import tech.jarno.toolheirlooms.heirloom.Usage;
 
 import java.util.List;
@@ -74,9 +74,9 @@ public final class TestCompat {
     }
 
     /** What stays in the grid after crafting. */
-    public static List<ItemStack> remaining(ItemStack... grid) {
+    public static List<ItemStack> remaining(boolean retire, ItemStack... grid) {
         TransientCraftingContainer table = new TransientCraftingContainer(null, grid.length, 1, NonNullList.of(ItemStack.EMPTY, grid));
-        return new PassOnRecipe(Compat.id("pass_on"), CraftingBookCategory.MISC).getRemainingItems(table);
+        return new HeirloomRecipe(Compat.id("test"), CraftingBookCategory.MISC, retire).getRemainingItems(table);
     }
 
     public static boolean hasAdvancement(ServerPlayer player, String name) {

@@ -11,23 +11,27 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.level.Level;
 
-/** A keepsake and a tool of the same kind that isn't an heirloom yet make an heirloom. */
-public class PassOnRecipe extends CustomRecipe {
+/** Passing on a keepsake to a new tool, and retiring an old tool. PassingOn has the rules. */
+public class HeirloomRecipe extends CustomRecipe {
 
-    public static final RecipeSerializer<PassOnRecipe> SERIALIZER = new SimpleCraftingRecipeSerializer<>(PassOnRecipe::new);
+    public static final RecipeSerializer<HeirloomRecipe> PASS_ON = new SimpleCraftingRecipeSerializer<>((id, category) -> new HeirloomRecipe(id, category, false));
+    public static final RecipeSerializer<HeirloomRecipe> RETIRE = new SimpleCraftingRecipeSerializer<>((id, category) -> new HeirloomRecipe(id, category, true));
 
-    public PassOnRecipe(ResourceLocation id, CraftingBookCategory category) {
+    private final boolean retire;
+
+    public HeirloomRecipe(ResourceLocation id, CraftingBookCategory category, boolean retire) {
         super(id, category);
+        this.retire = retire;
     }
 
     @Override
     public boolean matches(CraftingContainer grid, Level level) {
-        return !PassingOn.craft(grid.getItems()).isEmpty();
+        return !PassingOn.craft(grid.getItems(), retire).isEmpty();
     }
 
     @Override
     public ItemStack assemble(CraftingContainer grid, RegistryAccess registries) {
-        return PassingOn.craft(grid.getItems());
+        return PassingOn.craft(grid.getItems(), retire);
     }
 
     /** Nothing stays behind. Some mods have tools that you get back after crafting with them, and then there would be two. */
@@ -38,11 +42,11 @@ public class PassOnRecipe extends CustomRecipe {
 
     @Override
     public boolean canCraftInDimensions(int width, int height) {
-        return width * height >= 2;
+        return width * height >= (retire ? 1 : 2);
     }
 
     @Override
     public RecipeSerializer<?> getSerializer() {
-        return SERIALIZER;
+        return retire ? RETIRE : PASS_ON;
     }
 }

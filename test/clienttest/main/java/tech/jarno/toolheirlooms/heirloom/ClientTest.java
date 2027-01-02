@@ -164,6 +164,7 @@ public final class ClientTest {
             kill("charging spear", new ItemStack(ClientTestCompat.spear()), "zombie", 12, true);
         }
         harvest();
+        retire();
         tooltips();
     }
 
@@ -357,6 +358,35 @@ public final class ClientTest {
         clearInventory();
     }
 
+    /** In the small grid of the inventory, like a player does. */
+    private static void retire() {
+        ItemStack pickaxe = new ItemStack(Items.IRON_PICKAXE);
+        ClientTestCompat.rename(pickaxe, NAME);
+        ItemData.setUsage(pickaxe, new Usage(List.of(new Memory(Memory.Subject.BLOCK, "minecraft:deepslate", pickaxe.getMaxDamage()))));
+        give(0, pickaxe);
+        await("the old pickaxe is there", () -> find(stack -> stack.is(Items.IRON_PICKAXE)) >= 0);
+        showInventory();
+        tooltip("retire", stack -> stack.is(Items.IRON_PICKAXE), "Mostly used on Deepslate (250)", "Craft on its own to get its Keepsake");
+        moveToGrid(stack -> stack.is(Items.IRON_PICKAXE), 1);
+        await("there is a keepsake", () -> game.player.containerMenu.getSlot(0).getItem().is(ModContent.keepsake()));
+        client(() -> hovered = game.player.containerMenu.getSlot(0));
+        screenshot("retiring");
+        client(() -> ClientTestCompat.click(game, 0, true));
+        MinecraftServer server = game.getSingleplayerServer();
+        await("the server made the keepsake", () -> player(server).getInventory().countItem(ModContent.keepsake()) == 1);
+        await("took the keepsake", () -> find(stack -> stack.is(ModContent.keepsake())) >= 0);
+        client(() -> {
+            hovered = null;
+            game.player.closeContainer();
+        });
+        ItemStack keepsake = client(() -> game.player.getInventory().getItem(find(stack -> stack.is(ModContent.keepsake()))).copy());
+        check("retired the pickaxe", ItemData.toolKind(keepsake) == ToolKind.PICKAXE && ItemData.lineage(keepsake).memories().equals(
+                List.of(new Memory(Memory.Subject.BLOCK, "minecraft:deepslate", 250).ofTool(NAME))), ItemData.lineage(keepsake));
+        pause(10);
+        check("the old pickaxe is gone", client(() -> find(stack -> stack.is(Items.IRON_PICKAXE))) < 0 && player(server).getInventory().countItem(Items.IRON_PICKAXE) == 0, "");
+        clearInventory();
+    }
+
     private static void tooltips() {
         ItemStack used = new ItemStack(Items.IRON_PICKAXE);
         ItemData.setUsage(used, new Usage(List.of(new Memory(Memory.Subject.BLOCK, "minecraft:stone", 1234))));
@@ -370,7 +400,7 @@ public final class ClientTest {
         give(17, with(Items.DIAMOND_HOE, new Memory(Memory.Subject.BLOCK, "minecraft:potatoes", 91)));
         await("the tools are there", () -> find(stack -> stack.is(Items.DIAMOND_HOE)) >= 0);
         showInventory();
-        tooltip("used", stack -> stack.is(Items.IRON_PICKAXE), "Mostly used on Stone (1,234)");
+        tooltip("used", stack -> stack.is(Items.IRON_PICKAXE), "Mostly used on Stone (1,234)", "Craft on its own to get its Keepsake");
         tooltip("keepsake", stack -> stack.is(ModContent.keepsake()), "Keepsake", "Remembers 812 × Deepslate", "+5% Mining Speed", "Craft with a new pickaxe");
         tooltip("block", stack -> stack.is(Items.DIAMOND_PICKAXE), "2nd Generation", "Remembers 2,031 × Deepslate", "+5% Mining Speed");
         tooltip("mob", stack -> stack.is(Items.DIAMOND_SWORD), "2nd Generation", "Remembers 44 × Zombie", "+0.5 Damage");
@@ -403,7 +433,8 @@ public final class ClientTest {
                 String.format(text.apply("toolheirlooms.pass_on"), text.apply("toolheirlooms.tool.pickaxe")));
         tooltip("translated-named", stack -> stack.is(Items.NETHERITE_PICKAXE), text.apply("toolheirlooms.generation.2"),
                 String.format(text.apply("toolheirlooms.remembers.named"), "1,988", stone, NAME));
-        tooltip("translated-used", stack -> stack.is(Items.IRON_PICKAXE), String.format(text.apply("toolheirlooms.mostly_used"), stone, "1,234"));
+        tooltip("translated-used", stack -> stack.is(Items.IRON_PICKAXE), String.format(text.apply("toolheirlooms.mostly_used"), stone, "1,234"),
+                text.apply("toolheirlooms.retire"));
     }
 
     /** Checks the texts, and makes a screenshot to look at. */

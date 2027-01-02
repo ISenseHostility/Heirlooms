@@ -9,12 +9,21 @@ import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
-/** A keepsake and a tool of the same kind that isn't an heirloom yet make an heirloom. */
-public class PassOnRecipe extends CustomRecipe {
+/** Passing on a keepsake to a new tool, and retiring an old tool. PassingOn has the rules. */
+public class HeirloomRecipe extends CustomRecipe {
 
-    private static final PassOnRecipe INSTANCE = new PassOnRecipe();
-    public static final RecipeSerializer<PassOnRecipe> SERIALIZER =
-            new RecipeSerializer<>(MapCodec.unit(INSTANCE), StreamCodec.unit(INSTANCE));
+    public static final RecipeSerializer<HeirloomRecipe> PASS_ON = serializer(new HeirloomRecipe(false));
+    public static final RecipeSerializer<HeirloomRecipe> RETIRE = serializer(new HeirloomRecipe(true));
+
+    private final boolean retire;
+
+    public HeirloomRecipe(boolean retire) {
+        this.retire = retire;
+    }
+
+    private static RecipeSerializer<HeirloomRecipe> serializer(HeirloomRecipe recipe) {
+        return new RecipeSerializer<>(MapCodec.unit(recipe), StreamCodec.unit(recipe));
+    }
 
     @Override
     public boolean matches(CraftingInput input, Level level) {
@@ -23,7 +32,7 @@ public class PassOnRecipe extends CustomRecipe {
 
     @Override
     public ItemStack assemble(CraftingInput input) {
-        return PassingOn.craft(input.items());
+        return PassingOn.craft(input.items(), retire);
     }
 
     /** Nothing stays behind. Some mods have tools that you get back after crafting with them, and then there would be two. */
@@ -33,7 +42,7 @@ public class PassOnRecipe extends CustomRecipe {
     }
 
     @Override
-    public RecipeSerializer<PassOnRecipe> getSerializer() {
-        return SERIALIZER;
+    public RecipeSerializer<HeirloomRecipe> getSerializer() {
+        return retire ? RETIRE : PASS_ON;
     }
 }

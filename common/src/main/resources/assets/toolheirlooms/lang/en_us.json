@@ -8,6 +8,7 @@
   "toolheirlooms.remembers.named": "%3$s remembers %1$s × %2$s",
   "toolheirlooms.mostly_used": "Mostly used on %1$s (%2$s)",
   "toolheirlooms.pass_on": "Craft with a new %s",
+  "toolheirlooms.retire": "Craft on its own to get its Keepsake",
   "toolheirlooms.bonus.speed": "+%s%% Mining Speed",
   "toolheirlooms.bonus.damage": "+%s Damage",
   "toolheirlooms.bonus.crops": "+%s%% Extra Crop Chance",

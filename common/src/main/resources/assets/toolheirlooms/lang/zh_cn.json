@@ -8,6 +8,7 @@
   "toolheirlooms.remembers.named": "%3$s记得 %2$s × %1$s",
   "toolheirlooms.mostly_used": "最常用于：%1$s（%2$s）",
   "toolheirlooms.pass_on": "与新的%s合成",
+  "toolheirlooms.retire": "单独放入工作台，即可获得它的纪念物",
   "toolheirlooms.bonus.speed": "+%s%% 挖掘速度",
   "toolheirlooms.bonus.damage": "+%s 伤害",
   "toolheirlooms.bonus.crops": "+%s%% 额外收获几率",
