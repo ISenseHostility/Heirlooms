@@ -3,6 +3,13 @@
 Every release has a number, which is the last part of the file's version: `26.4.0.1` is release 1 for Minecraft 26.4.
 The notes of a release are shown with its files on CurseForge.
 
+## Release 5
+
+**Time to retire.** A tool that never breaks can now leave a Keepsake too. On a server, update the server and the players together.
+
+- **Retiring:** have you used a tool as many times as it has durability, and is it still whole? Put it in a crafting grid on its own, and you get its Keepsake. The tool is gone, just like when it breaks, and the Keepsake remembers the same. The tooltip tells you when a tool is ready.
+- That's for tools with **Mending**, tools you repaired, and **hoes**: harvesting crops doesn't wear them out, so a hoe that did nothing else never left anything behind.
+
 ## Release 4
 
 **Good tools have names.** The family now remembers what your old tools were called, and the mod speaks seven more languages. On a server, update the server and the players together.

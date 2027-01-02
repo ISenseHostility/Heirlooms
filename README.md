@@ -25,7 +25,7 @@
 
 You've dug half a mountain with that pickaxe, and then it's just gone. With **Heirlooms**, a tool that breaks leaves a **Keepsake** behind. It remembers what you used the tool on the most, and when you craft it with a new tool, that one gets a little better at exactly that.
 
-One item, one recipe, no menus and nothing to set up.
+One item, no menus and nothing to set up.
 
 <a name="how-it-works"></a>
 <img src="branding/headers/how-it-works.gif" alt="How it works" width="100%">
@@ -35,6 +35,8 @@ One item, one recipe, no menus and nothing to set up.
 1. **Use it.** Pickaxes, axes, shovels, hoes, swords and spears count what you use them on. The tooltip shows what's in the lead.
 2. **It breaks**, and drops a **Keepsake** that remembers that one block or mob.
 3. **Pass it on.** Craft the Keepsake with a new tool of the same kind, of any material. That tool is now an heirloom.
+
+A tool with Mending may never break. Once it has done enough, you can [retire it](#retire) instead.
 
 <div align="center">
 <img src="branding/in-game/tooltips.png" alt="In the game: the tooltips of a Keepsake and of a third generation pickaxe" width="820">
@@ -110,8 +112,11 @@ Yes, your tools and Keepsakes keep their memories, also when you come from 1.20.
 **Can I repair an heirloom?**<br>
 Yes, with an anvil or Mending. Two tools in a crafting grid make a new tool, without memories.
 
+<a name="retire"></a>**My tool never breaks. Can I still pass it on?**<br>
+Yes, you can retire it. Put it in a crafting grid on its own, and you get its Keepsake. The tool is gone, just like when it breaks. This works once you've used it as many times as it has durability, such as 1,561 blocks for a diamond pickaxe, and the tooltip tells you when it's ready. It also helps with hoes, because harvesting doesn't wear them out.
+
 **Does it work with tools from other mods?**<br>
-Yes, if they're in Minecraft's own item tags, such as `minecraft:pickaxes`.
+Yes, if they're in Minecraft's own item tags, such as `minecraft:pickaxes`. Machines can wear out a tool too: when a Deployer from Create breaks one, its Keepsake drops in front of it.
 
 **Which languages does it have?**<br>
 English, Brazilian Portuguese, Dutch, French, German, Russian, Simplified Chinese and Spanish.
